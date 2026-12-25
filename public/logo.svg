@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!--
+    注意: XML のコメント内には連続したハイフン 2 つを書けない（ファイル全体が読めなくなる）。
+    ヘッダー用のロゴ。ページ側から <svg><use href="./logo.svg#logo"/></svg> で参照する。
+    波かっこは currentColor、点はトークン色の CSS 変数（c-header など）で塗るので、サイトの明暗切り替えに追従する。
+    （変数が無い環境向けにライト配色をフォールバックとして指定）
+  -->
+  <symbol id="logo" viewBox="0 0 64 64">
+    <g fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17 10 C10 10 10 14 10 20 V27 C10 30 8 32 5 32 C8 32 10 34 10 37 V44 C10 50 10 54 17 54" />
+      <path d="M47 10 C54 10 54 14 54 20 V27 C54 30 56 32 59 32 C56 32 54 34 54 37 V44 C54 50 54 54 47 54" />
+    </g>
+    <circle cx="21" cy="32" r="5" style="fill: var(--c-header, #e5004f)" />
+    <circle cx="32" cy="32" r="5" style="fill: var(--c-payload, #a020d0)" />
+    <circle cx="43" cy="32" r="5" style="fill: var(--c-signature, #0088c2)" />
+  </symbol>
+  <use href="#logo" />
+</svg>

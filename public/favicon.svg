@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="JWT Debugger">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#111827"/>
+  <g fill="none" stroke-width="8" stroke-linecap="round">
+    <path d="M24 16 H44" stroke="#ff4d88"/>
+    <path d="M40 16 V36" stroke="#d68bff"/>
+    <path d="M40 36 C40 50 22 50 20 40" stroke="#3ccbff"/>
+  </g>
+</svg>

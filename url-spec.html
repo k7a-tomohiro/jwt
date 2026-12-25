@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="URL parameter specification of JWT Debugger"
+      data-i18n-attr="content:docs.urlSpecDescription"
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- 保存済みの言語・テーマを描画前に適用する（同期読み込み） -->
+    <script src="/init.js"></script>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+    <link rel="stylesheet" href="/src/styles/doc.css" />
+    <title data-i18n="docs.urlSpecTitle">URL parameters - JWT Debugger</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container site-header__bar">
+        <p class="site-title">
+          <svg class="logo" width="30" height="30" aria-hidden="true" focusable="false">
+            <use href="./logo.svg#logo" />
+          </svg>
+          <a class="site-title__link" href="./">JWT Debugger</a>
+        </p>
+        <div class="site-settings">
+          <label class="locale-select">
+            <span aria-hidden="true">🌐</span>
+            <span class="visually-hidden" data-i18n="site.settings.language">Language</span>
+            <select class="locale-select__control" data-setting="locale"></select>
+          </label>
+          <div
+            class="theme-switch"
+            role="radiogroup"
+            aria-label="Theme"
+            data-i18n-attr="aria-label:site.settings.theme"
+          >
+            <label
+              class="theme-switch__option"
+              title="System"
+              data-i18n-attr="title:site.settings.themeSystem"
+            >
+              <input type="radio" name="theme" value="system" data-setting="theme" />
+              <span aria-hidden="true">🖥️</span>
+              <span class="visually-hidden" data-i18n="site.settings.themeSystem">System</span>
+            </label>
+            <label
+              class="theme-switch__option"
+              title="Light"
+              data-i18n-attr="title:site.settings.themeLight"
+            >
+              <input type="radio" name="theme" value="light" data-setting="theme" />
+              <span aria-hidden="true">☀️</span>
+              <span class="visually-hidden" data-i18n="site.settings.themeLight">Light</span>
+            </label>
+            <label
+              class="theme-switch__option"
+              title="Dark"
+              data-i18n-attr="title:site.settings.themeDark"
+            >
+              <input type="radio" name="theme" value="dark" data-setting="theme" />
+              <span aria-hidden="true">🌙</span>
+              <span class="visually-hidden" data-i18n="site.settings.themeDark">Dark</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <nav class="main-menu" aria-label="Main menu" data-i18n-attr="aria-label:site.menuLabel">
+        <div class="container main-menu__inner">
+          <a class="main-menu__item" href="./#tab=decoder" data-mode="decoder">
+            <span class="main-menu__icon" aria-hidden="true">🔍</span>
+            <span class="main-menu__text"
+              ><span class="main-menu__label" data-i18n="site.menu.decoder">Decoder</span
+              ><span class="main-menu__desc" data-i18n="site.menu.decoderDesc"
+                >Inspect & verify a JWT</span
+              ></span
+            >
+          </a>
+          <a class="main-menu__item" href="./#tab=encoder" data-mode="encoder">
+            <span class="main-menu__icon" aria-hidden="true">✏️</span>
+            <span class="main-menu__text"
+              ><span class="main-menu__label" data-i18n="site.menu.encoder">Encoder</span
+              ><span class="main-menu__desc" data-i18n="site.menu.encoderDesc"
+                >Create & sign a JWT</span
+              ></span
+            >
+          </a>
+          <span class="main-menu__sep" aria-hidden="true"></span>
+          <a class="main-menu__item" href="./jwt-spec.html">
+            <span class="main-menu__icon" aria-hidden="true">📖</span>
+            <span class="main-menu__text"
+              ><span class="main-menu__label" data-i18n="site.menu.jwtSpec">JWT spec</span
+              ><span class="main-menu__desc" data-i18n="site.menu.jwtSpecDesc"
+                >Structure & safe usage</span
+              ></span
+            >
+          </a>
+          <a class="main-menu__item" href="./url-spec.html" aria-current="page">
+            <span class="main-menu__icon" aria-hidden="true">🔗</span>
+            <span class="main-menu__text"
+              ><span class="main-menu__label" data-i18n="site.menu.urlSpec">URL parameters</span
+              ><span class="main-menu__desc" data-i18n="site.menu.urlSpecDesc"
+                >Prefill via links</span
+              ></span
+            >
+          </a>
+        </div>
+      </nav>
+    </header>
+    <div class="site-notice">
+      <p class="container site-notice__inner">
+        <span aria-hidden="true">🔒</span>
+        <span data-i18n="site.notice"
+          >Everything runs in your browser. Tokens and keys are never sent anywhere.</span
+        >
+      </p>
+    </div>
+
+    <main class="container doc">
+      <!-- 本文は src/content/url-spec/<言語>.html（build/localized-content.ts がビルド時に埋め込む） -->
+      <!-- @content url-spec -->
+    </main>
+
+    <footer class="site-footer container">
+      <p><a href="./" data-i18n="site.backToTool">Back to JWT Debugger</a></p>
+    </footer>
+
+    <script type="module" src="/src/doc.ts"></script>
+  </body>
+</html>

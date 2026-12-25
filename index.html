@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="Decode, encode and verify JWTs entirely in your browser"
+      data-i18n-attr="content:site.description"
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- 保存済みの言語・テーマを描画前に適用する（同期読み込み） -->
+    <script src="/init.js"></script>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+    <title data-i18n="site.title">JWT Debugger</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container site-header__bar">
+        <h1 class="site-title">
+          <svg class="logo" width="30" height="30" aria-hidden="true" focusable="false">
+            <use href="./logo.svg#logo" />
+          </svg>
+          JWT Debugger
+        </h1>
+        <div class="site-settings">
+          <label class="locale-select">
+            <span aria-hidden="true">🌐</span>
+            <span class="visually-hidden" data-i18n="site.settings.language">Language</span>
+            <select class="locale-select__control" data-setting="locale"></select>
+          </label>
+          <div
+            class="theme-switch"
+            role="radiogroup"
+            aria-label="Theme"
+            data-i18n-attr="aria-label:site.settings.theme"
+          >
+            <label
+              class="theme-switch__option"
+              title="System"
+              data-i18n-attr="title:site.settings.themeSystem"
+            >
+              <input type="radio" name="theme" value="system" data-setting="theme" />
+              <span aria-hidden="true">🖥️</span>
+              <span class="visually-hidden" data-i18n="site.settings.themeSystem">System</span>
+            </label>
+            <label
+              class="theme-switch__option"
+              title="Light"
+              data-i18n-attr="title:site.settings.themeLight"
+            >
+              <input type="radio" name="theme" value="light" data-setting="theme" />
+              <span aria-hidden="true">☀️</span>
+              <span class="visually-hidden" data-i18n="site.settings.themeLight">Light</span>
+            </label>
+            <label
+              class="theme-switch__option"
+              title="Dark"
+              data-i18n-attr="title:site.settings.themeDark"
+            >
+              <input type="radio" name="theme" value="dark" data-setting="theme" />
+              <span aria-hidden="true">🌙</span>
+              <span class="visually-hidden" data-i18n="site.settings.themeDark">Dark</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <nav class="main-menu" aria-label="Main menu" data-i18n-attr="aria-label:site.menuLabel">
+        <div class="container main-menu__inner">
+          <a class="main-menu__item" href="./#tab=decoder" data-mode="decoder" aria-current="page">
+            <span class="main-menu__icon" aria-hidden="true">🔍</span>
+            <span class="main-menu__text"
+              ><span class="main-menu__label" data-i18n="site.menu.decoder">Decoder</span
+              ><span class="main-menu__desc" data-i18n="site.menu.decoderDesc"
+                >Inspect & verify a JWT</span
+              ></span
+            >
+          </a>
+          <a class="main-menu__item" href="./#tab=encoder" data-mode="encoder">
+            <span class="main-menu__icon" aria-hidden="true">✏️</span>
+            <span class="main-menu__text"
+              ><span class="main-menu__label" data-i18n="site.menu.encoder">Encoder</span
+              ><span class="main-menu__desc" data-i18n="site.menu.encoderDesc"
+                >Create & sign a JWT</span
+              ></span
+            >
+          </a>
+          <span class="main-menu__sep" aria-hidden="true"></span>
+          <a class="main-menu__item" href="./jwt-spec.html">
+            <span class="main-menu__icon" aria-hidden="true">📖</span>
+            <span class="main-menu__text"
+              ><span class="main-menu__label" data-i18n="site.menu.jwtSpec">JWT spec</span
+              ><span class="main-menu__desc" data-i18n="site.menu.jwtSpecDesc"
+                >Structure & safe usage</span
+              ></span
+            >
+          </a>
+          <a class="main-menu__item" href="./url-spec.html">
+            <span class="main-menu__icon" aria-hidden="true">🔗</span>
+            <span class="main-menu__text"
+              ><span class="main-menu__label" data-i18n="site.menu.urlSpec">URL parameters</span
+              ><span class="main-menu__desc" data-i18n="site.menu.urlSpecDesc"
+                >Prefill via links</span
+              ></span
+            >
+          </a>
+        </div>
+      </nav>
+    </header>
+    <div class="site-notice">
+      <p class="container site-notice__inner">
+        <span aria-hidden="true">🔒</span>
+        <span data-i18n="site.notice"
+          >Everything runs in your browser. Tokens and keys are never sent anywhere.</span
+        >
+      </p>
+    </div>
+
+    <main class="container">
+      <!-- Decoder -->
+      <section
+        id="panel-decoder"
+        class="panel"
+        aria-label="Decoder"
+        data-i18n-attr="aria-label:decoder.panelLabel"
+      >
+        <div class="grid">
+          <div class="card">
+            <div class="card__head">
+              <h2 class="card__title" data-i18n="decoder.encodedTitle">Encoded JWT</h2>
+              <div class="actions">
+                <button class="button" type="button" data-action="share" data-i18n="decoder.share">
+                  Copy share link
+                </button>
+                <button class="button" type="button" data-action="clear" data-i18n="decoder.clear">
+                  Clear
+                </button>
+                <button
+                  class="button button--primary"
+                  type="button"
+                  data-action="edit-in-encoder"
+                  data-i18n="decoder.editInEncoder"
+                >
+                  Edit in encoder
+                </button>
+              </div>
+            </div>
+            <div class="token-editor">
+              <div
+                class="token-editor__backdrop token"
+                data-ref="token-backdrop"
+                aria-hidden="true"
+              ></div>
+              <textarea
+                class="token-editor__input token"
+                data-ref="token"
+                aria-label="Encoded JWT"
+                placeholder="Paste a JWT here"
+                data-i18n-attr="aria-label:decoder.tokenLabel;placeholder:decoder.tokenPlaceholder"
+                spellcheck="false"
+                autocomplete="off"
+                autocapitalize="off"
+              ></textarea>
+            </div>
+            <p class="status" data-ref="token-status" hidden></p>
+            <p class="card__note" data-i18n="decoder.shareNote">
+              Share links contain only the token, never the key.
+            </p>
+          </div>
+
+          <div class="stack">
+            <div class="card card--header">
+              <div class="card__head">
+                <h2 class="card__title" data-i18n="decoder.header">Header</h2>
+                <span class="badge" data-ref="alg"></span>
+              </div>
+              <pre class="json" data-ref="header"></pre>
+              <ul class="warnings" data-ref="header-warnings" hidden></ul>
+              <details class="claims-details">
+                <summary data-i18n="decoder.headerDetails">Parameter descriptions</summary>
+                <div data-ref="header-claims"></div>
+              </details>
+            </div>
+
+            <div class="card card--payload">
+              <div class="card__head">
+                <h2 class="card__title" data-i18n="decoder.payload">Payload</h2>
+              </div>
+              <pre class="json" data-ref="payload"></pre>
+              <ul class="warnings" data-ref="payload-warnings" hidden></ul>
+              <details class="claims-details" open>
+                <summary data-i18n="decoder.payloadDetails">Claim descriptions</summary>
+                <div data-ref="payload-claims"></div>
+              </details>
+            </div>
+
+            <div class="card card--signature">
+              <div class="card__head">
+                <h2 class="card__title" data-i18n="decoder.verifyTitle">Signature verification</h2>
+              </div>
+              <div data-ref="key-panel"></div>
+              <p class="status status--large" data-ref="verify-status" hidden></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Encoder -->
+      <section
+        id="panel-encoder"
+        class="panel"
+        aria-label="Encoder"
+        data-i18n-attr="aria-label:encoder.panelLabel"
+        hidden
+      >
+        <div class="grid">
+          <div class="stack">
+            <div class="card card--header">
+              <div class="card__head">
+                <h2 class="card__title" data-i18n="encoder.header">Header</h2>
+                <label class="select-label">
+                  <span data-i18n="encoder.algorithm">Algorithm</span>
+                  <select class="select" data-ref="alg">
+                    <optgroup label="HMAC">
+                      <option>HS256</option>
+                      <option>HS384</option>
+                      <option>HS512</option>
+                    </optgroup>
+                    <optgroup label="RSA PKCS#1 v1.5">
+                      <option>RS256</option>
+                      <option>RS384</option>
+                      <option>RS512</option>
+                    </optgroup>
+                    <optgroup label="RSA-PSS">
+                      <option>PS256</option>
+                      <option>PS384</option>
+                      <option>PS512</option>
+                    </optgroup>
+                    <optgroup label="ECDSA">
+                      <option>ES256</option>
+                      <option>ES384</option>
+                      <option>ES512</option>
+                    </optgroup>
+                    <optgroup label="EdDSA">
+                      <option>EdDSA</option>
+                      <option>Ed25519</option>
+                    </optgroup>
+                    <optgroup
+                      label="ML-DSA (post-quantum)"
+                      data-i18n-attr="label:encoder.algGroups.mldsa"
+                    >
+                      <option>ML-DSA-44</option>
+                      <option>ML-DSA-65</option>
+                      <option>ML-DSA-87</option>
+                    </optgroup>
+                    <optgroup label="Unsecured" data-i18n-attr="label:encoder.algGroups.none">
+                      <option>none</option>
+                    </optgroup>
+                  </select>
+                </label>
+              </div>
+              <textarea
+                class="input input--mono input--code"
+                data-ref="header"
+                rows="5"
+                aria-label="Header JSON"
+                data-i18n-attr="aria-label:encoder.headerLabel"
+                spellcheck="false"
+              ></textarea>
+              <p class="status" data-ref="header-status" hidden></p>
+              <ul class="warnings" data-ref="header-warnings" hidden></ul>
+            </div>
+
+            <div class="card card--payload">
+              <div class="card__head">
+                <h2 class="card__title" data-i18n="encoder.payload">Payload</h2>
+                <div class="actions">
+                  <button
+                    class="button"
+                    type="button"
+                    data-action="set-iat"
+                    data-i18n="encoder.setIat"
+                  >
+                    iat = now
+                  </button>
+                  <button
+                    class="button"
+                    type="button"
+                    data-action="set-exp"
+                    data-i18n="encoder.setExp"
+                  >
+                    exp = in 1 hour
+                  </button>
+                </div>
+              </div>
+              <textarea
+                class="input input--mono input--code"
+                data-ref="payload"
+                rows="10"
+                aria-label="Payload JSON"
+                data-i18n-attr="aria-label:encoder.payloadLabel"
+                spellcheck="false"
+              ></textarea>
+              <p class="status" data-ref="payload-status" hidden></p>
+              <ul class="warnings" data-ref="payload-warnings" hidden></ul>
+            </div>
+
+            <div class="card card--signature">
+              <div class="card__head">
+                <h2 class="card__title" data-i18n="encoder.keyTitle">Signing key</h2>
+              </div>
+              <div data-ref="key-panel"></div>
+            </div>
+          </div>
+
+          <div class="card card--sticky">
+            <div class="card__head">
+              <h2 class="card__title" data-i18n="encoder.outputTitle">Generated JWT</h2>
+              <div class="actions">
+                <button class="button" type="button" data-action="share" data-i18n="encoder.share">
+                  Copy share link
+                </button>
+                <button class="button" type="button" data-action="copy" data-i18n="encoder.copy">
+                  Copy
+                </button>
+                <button
+                  class="button button--primary"
+                  type="button"
+                  data-action="open-decoder"
+                  data-i18n="encoder.openInDecoder"
+                >
+                  Verify in decoder
+                </button>
+              </div>
+            </div>
+            <div class="token token-output" data-ref="output" aria-live="polite"></div>
+            <p class="status" data-ref="output-status" hidden></p>
+            <p class="card__note" data-i18n="encoder.shareNote">
+              Share links contain only the header and payload, never the key.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer container">
+      <p>
+        <span data-i18n="site.specLinks">Specifications:</span>
+        <a href="https://www.rfc-editor.org/rfc/rfc7519" rel="noopener noreferrer"
+          >RFC 7519 (JWT)</a
+        >
+        ·
+        <a href="https://www.rfc-editor.org/rfc/rfc7515" rel="noopener noreferrer"
+          >RFC 7515 (JWS)</a
+        >
+        ·
+        <a href="https://www.rfc-editor.org/rfc/rfc7518" rel="noopener noreferrer"
+          >RFC 7518 (JWA)</a
+        >
+      </p>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

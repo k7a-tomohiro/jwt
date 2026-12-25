@@ -1,0 +1,289 @@
+<h1>URL パラメータ仕様</h1>
+<p class="doc__lead">
+  URL にパラメータを付けると、デコーダやエンコーダに値を入れた状態でページを開けます。
+  他のツールやドキュメントからのリンク、テスト用トークンの共有に使えます。
+</p>
+
+<nav class="doc__toc" aria-label="目次">
+  <ol>
+    <li><a href="#format">URL の形式</a></li>
+    <li><a href="#params">パラメータ一覧</a></li>
+    <li><a href="#values">値の形式</a></li>
+    <li><a href="#rules">処理のルール</a></li>
+    <li><a href="#not-supported">指定できないもの</a></li>
+    <li><a href="#privacy">セキュリティとプライバシー</a></li>
+    <li><a href="#share">共有リンクの形式</a></li>
+    <li><a href="#examples">例</a></li>
+    <li><a href="#compat">互換性</a></li>
+  </ol>
+</nav>
+
+<section id="format">
+  <h2>1. URL の形式</h2>
+  <p>
+    パラメータは <strong>クエリ</strong>（<code>?</code> 以降）と
+    <strong>フラグメント</strong>（<code>#</code> 以降）のどちらにも書けます。 どちらも
+    <code>名前=値</code> を <code>&amp;</code> でつなぐ形式
+    （<code>application/x-www-form-urlencoded</code>）です。
+  </p>
+  <pre class="doc__code">
+https://k7a-tomohiro.github.io/jwt/?名前=値&amp;名前=値
+https://k7a-tomohiro.github.io/jwt/#名前=値&amp;名前=値</pre>
+  <p>
+    クエリとフラグメントに同じパラメータがある場合は、<strong>フラグメントの値を優先</strong>します。
+  </p>
+</section>
+
+<section id="params">
+  <h2>2. パラメータ一覧</h2>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col">名前</th>
+          <th scope="col">画面</th>
+          <th scope="col">値</th>
+          <th scope="col">説明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>token</code></td>
+          <td>デコーダ</td>
+          <td>JWT</td>
+          <td>
+            デコーダに入れる JWT。空白・改行はすべて無視し、先頭の
+            <code>Bearer </code>（大文字・小文字を区別しない）も無視します。
+          </td>
+        </tr>
+        <tr>
+          <td><code>header</code></td>
+          <td>エンコーダ</td>
+          <td>JSON または base64url</td>
+          <td>ヘッダーの JSON。省略すると既定値 <code>{"alg":"HS256","typ":"JWT"}</code>。</td>
+        </tr>
+        <tr>
+          <td><code>payload</code></td>
+          <td>エンコーダ</td>
+          <td>JSON または base64url</td>
+          <td>ペイロードの JSON。省略するとサンプルのペイロード。</td>
+        </tr>
+        <tr>
+          <td><code>alg</code></td>
+          <td>エンコーダ</td>
+          <td>アルゴリズム名</td>
+          <td>
+            ヘッダーの <code>alg</code> をこの値で上書きします（<code>header</code>
+            と併用した場合もこちらが優先）。ヘッダーが正しい JSON
+            オブジェクトでない場合は無視します。
+          </td>
+        </tr>
+        <tr>
+          <td><code>tab</code></td>
+          <td>共通</td>
+          <td><code>decoder</code> または <code>encoder</code></td>
+          <td>開く画面。他のパラメータから決まる画面より優先します。それ以外の値は無視します。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    <code>alg</code> に指定できる値: <code>HS256</code> <code>HS384</code> <code>HS512</code>
+    <code>RS256</code> <code>RS384</code> <code>RS512</code> <code>PS256</code> <code>PS384</code>
+    <code>PS512</code> <code>ES256</code> <code>ES384</code> <code>ES512</code> <code>EdDSA</code>
+    <code>Ed25519</code> <code>ML-DSA-44</code> <code>ML-DSA-65</code> <code>ML-DSA-87</code>
+    <code>none</code>（大文字・小文字を区別）。
+    それ以外の値もヘッダーには書き込みますが、トークンは生成されず、未対応アルゴリズムのエラーを表示します。
+    非対称アルゴリズム（RS / PS / ES / EdDSA / Ed25519 /
+    ML-DSA）では、サンプル鍵ペアを自動生成して署名します。 <code>Ed25519</code> /
+    <code>EdDSA</code> / <code>ML-DSA-*</code>
+    はブラウザによって未対応の場合があり、その場合は画面にその旨を表示します。
+  </p>
+  <p>上記以外のパラメータは無視します（<code>utm_source</code> などを付けても影響しません）。</p>
+</section>
+
+<section id="values">
+  <h2>3. 値の形式（<code>header</code> / <code>payload</code>）</h2>
+  <p>次のどちらでも指定できます。</p>
+  <ul>
+    <li>
+      <strong>JSON をそのまま</strong>（URL エンコードする）:
+      <code>payload=%7B%22sub%22%3A%22user1%22%7D</code>
+    </li>
+    <li>
+      <strong>JSON を base64url エンコード</strong>（JWT のセグメントと同じ形式）:
+      <code>payload=eyJzdWIiOiJ1c2VyMSJ9</code>
+    </li>
+  </ul>
+  <p>判定ルール:</p>
+  <ol>
+    <li>
+      値が base64url の文字（<code>A–Z a–z 0–9 - _</code>）だけでできていて、UTF-8
+      の文字列として復号できる場合は base64url として扱います。
+    </li>
+    <li>それ以外は JSON の文字列としてそのまま扱います。</li>
+  </ol>
+  <p class="doc__note">
+    クエリでもフラグメントでも、<code>+</code>
+    は空白として扱われます（<code>application/x-www-form-urlencoded</code>）。JSON に
+    <code>+</code> を含める場合は <code>%2B</code> と書くか、base64url を使ってください。
+  </p>
+</section>
+
+<section id="rules">
+  <h2>4. 処理のルール</h2>
+  <ul>
+    <li>
+      <strong>開く画面</strong>: <code>token</code> があればデコーダ、<code>header</code> /
+      <code>payload</code> / <code>alg</code> のいずれかがあればエンコーダを開きます。
+      両方ある場合は、両方に値を入れたうえでデコーダを表示します。
+      <code>tab</code> を指定した場合は、その画面を開きます。
+    </li>
+    <li>
+      <strong>パラメータがない場合</strong>:
+      エンコーダの既定値で作ったサンプルトークンをデコーダに表示します。
+    </li>
+    <li>
+      <strong>不正な値</strong>: JSON
+      として正しくない値もそのまま入力欄に入れ、画面上にエラーを表示します。 仕様上の問題（<code
+        >alg</code
+      >
+      の欠落など）は警告として表示し、処理は続けます。
+    </li>
+    <li>
+      <strong>表示中の変更</strong>:
+      ページを開いた後にフラグメントだけを変えた場合は、フラグメントのパラメータだけを読み直します（クエリは読み直しません）。
+    </li>
+    <li>
+      <strong>URL は書き換えない</strong>: 画面で入力を編集しても、アドレスバーの URL
+      は変わりません。今の内容の URL がほしい場合は「共有リンクをコピー」を使ってください。
+    </li>
+  </ul>
+</section>
+
+<section id="not-supported">
+  <h2>5. 指定できないもの</h2>
+  <p>
+    <strong>鍵・シークレットは URL で指定できません。</strong>
+    URL
+    はブラウザの履歴、ブックマーク、チャットのプレビュー、サーバーのアクセスログなどに残るためです。
+    鍵は画面上で入力してください。
+  </p>
+</section>
+
+<section id="privacy">
+  <h2>6. セキュリティとプライバシー</h2>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col"></th>
+          <th scope="col">クエリ <code>?</code></th>
+          <th scope="col">フラグメント <code>#</code></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">サーバー（GitHub Pages）への送信</th>
+          <td>送信される（アクセスログに残る可能性あり）</td>
+          <td>送信されない</td>
+        </tr>
+        <tr>
+          <th scope="row">ブラウザの履歴</th>
+          <td>残る</td>
+          <td>残る</td>
+        </tr>
+        <tr>
+          <th scope="row">ページ内での処理</th>
+          <td colspan="2">どちらもブラウザ内だけで処理し、外部へは送信しない</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    本番環境のトークンや個人情報を含むペイロードを URL に入れる場合は、
+    <strong>フラグメント形式</strong>を使ってください。
+  </p>
+</section>
+
+<section id="share">
+  <h2>7. 共有リンクの形式</h2>
+  <p>画面の「共有リンクをコピー」は、次の形式でリンクを作ります。</p>
+  <ul>
+    <li>常に<strong>フラグメント形式</strong>（元の URL のクエリとフラグメントは消す）</li>
+    <li>デコーダ: <code>#token=&lt;JWT&gt;</code></li>
+    <li>
+      エンコーダ: <code>#header=&lt;base64url&gt;&amp;payload=&lt;base64url&gt;</code>（JSON
+      は空白を詰めてから base64url エンコード。<code>alg</code>
+      はヘッダーに含まれるので付けない）
+    </li>
+    <li>鍵・シークレットは含めない</li>
+  </ul>
+</section>
+
+<section id="examples">
+  <h2>8. 例</h2>
+  <p>リンクをクリックすると、その内容でツールを開きます。</p>
+  <dl class="doc__examples">
+    <dt>ペイロードを JSON で指定</dt>
+    <dd>
+      <a href="./?payload=%7B%22sub%22%3A%22user1%22%2C%22role%22%3A%22admin%22%7D"
+        ><code>?payload=%7B%22sub%22%3A%22user1%22%2C%22role%22%3A%22admin%22%7D</code></a
+      >
+    </dd>
+
+    <dt>アルゴリズムを RS256 にする（鍵は自動生成）</dt>
+    <dd>
+      <a href="./?alg=RS256&amp;payload=%7B%22sub%22%3A%22user1%22%7D"
+        ><code>?alg=RS256&amp;payload=%7B%22sub%22%3A%22user1%22%7D</code></a
+      >
+    </dd>
+
+    <dt>ヘッダーとペイロードを base64url で指定</dt>
+    <dd>
+      <a
+        href="./?header=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&amp;payload=eyJzdWIiOiIxMjMiLCJuYW1lIjoi5bGx55SwIn0"
+        ><code
+          >?header=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&amp;payload=eyJzdWIiOiIxMjMiLCJuYW1lIjoi5bGx55SwIn0</code
+        ></a
+      >
+    </dd>
+
+    <dt>フラグメントで指定（サーバーに送信されない）</dt>
+    <dd>
+      <a href="./#payload=%7B%22sub%22%3A%22user1%22%2C%22exp%22%3A1893456000%7D"
+        ><code>#payload=%7B%22sub%22%3A%22user1%22%2C%22exp%22%3A1893456000%7D</code></a
+      >
+    </dd>
+
+    <dt>エンコーダの画面を開く（値はそのまま）</dt>
+    <dd>
+      <a href="./#tab=encoder"><code>#tab=encoder</code></a>
+    </dd>
+
+    <dt>デコーダに JWT を入れる</dt>
+    <dd>
+      <a
+        href="./#token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30"
+        ><code
+          >#token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30</code
+        ></a
+      >
+    </dd>
+  </dl>
+  <p>JavaScript で URL を組み立てる例:</p>
+  <pre class="doc__code">
+const url = new URL('https://k7a-tomohiro.github.io/jwt/');
+url.hash = new URLSearchParams({
+  alg: 'ES256',
+  payload: JSON.stringify({ sub: 'user1', exp: 1893456000 }),
+}).toString();</pre>
+</section>
+
+<section id="compat">
+  <h2>9. 互換性</h2>
+  <p>
+    既存のパラメータ名と値の形式は変更・削除しません。機能を追加する場合は新しいパラメータとして追加します。
+    そのため、一度作ったリンクは今後も同じ内容で開けます。
+  </p>
+</section>

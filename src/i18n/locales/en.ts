@@ -1,0 +1,196 @@
+/**
+ * English (default locale). This file defines the shape of every other locale.
+ * To add a language, copy this file, translate the values, and register it in ../index.ts.
+ */
+import type { Base64ErrorReason } from '../../lib/base64url';
+import type { DecodeErrorCode } from '../../lib/jwt';
+import type { KeyErrorCode } from '../../lib/keys';
+import type { SpecWarningMessages } from '../types';
+
+export const en = {
+  site: {
+    title: 'JWT Debugger',
+    description: 'Decode, encode and verify JWTs entirely in your browser',
+    menuLabel: 'Main menu',
+    menu: {
+      decoder: 'Decoder',
+      decoderDesc: 'Inspect & verify a JWT',
+      encoder: 'Encoder',
+      encoderDesc: 'Create & sign a JWT',
+      jwtSpec: 'JWT spec',
+      jwtSpecDesc: 'Structure & safe usage',
+      urlSpec: 'URL parameters',
+      urlSpecDesc: 'Prefill via links',
+    },
+    notice: 'Everything runs in your browser. Tokens and keys are never sent anywhere.',
+    settings: {
+      language: 'Language',
+      theme: 'Theme',
+      themeSystem: 'System',
+      themeLight: 'Light',
+      themeDark: 'Dark',
+    },
+    specLinks: 'Specifications:',
+    backToTool: 'Back to JWT Debugger',
+  },
+  docs: {
+    jwtSpecTitle: 'JWT specification - JWT Debugger',
+    jwtSpecDescription: 'An explanation of the JWT (JSON Web Token) specification',
+    urlSpecTitle: 'URL parameters - JWT Debugger',
+    urlSpecDescription: 'URL parameter specification of JWT Debugger',
+  },
+  decoder: {
+    panelLabel: 'Decoder',
+    encodedTitle: 'Encoded JWT',
+    share: 'Copy share link',
+    clear: 'Clear',
+    editInEncoder: 'Edit in encoder',
+    tokenLabel: 'Encoded JWT',
+    tokenPlaceholder: 'Paste a JWT here',
+    shareNote: 'Share links contain only the token, never the key.',
+    header: 'Header',
+    headerDetails: 'Parameter descriptions',
+    payload: 'Payload',
+    payloadDetails: 'Claim descriptions',
+    verifyTitle: 'Signature verification',
+    tokenValid: 'This is a well-formed JWT',
+    tokenHasWarnings: 'Decoded (with specification warnings)',
+    noAlg: 'The header has no alg, so the signature cannot be verified',
+    algInvalid: 'alg is not a string, so the signature cannot be verified',
+    algNone: 'alg is none, so there is no signature to verify',
+    verifyIdle: 'Enter a key to verify the signature',
+    verifyValid: 'Signature verified',
+    verifyInvalid: 'Invalid signature',
+    verifyError: (detail: string) => `Could not verify: ${detail}`,
+  },
+  encoder: {
+    panelLabel: 'Encoder',
+    header: 'Header',
+    algorithm: 'Algorithm',
+    algGroups: {
+      mldsa: 'ML-DSA (post-quantum)',
+      none: 'Unsecured',
+    },
+    headerLabel: 'Header JSON',
+    payload: 'Payload',
+    setIat: 'iat = now',
+    setExp: 'exp = in 1 hour',
+    payloadLabel: 'Payload JSON',
+    keyTitle: 'Signing key',
+    outputTitle: 'Generated JWT',
+    share: 'Copy share link',
+    copy: 'Copy',
+    openInDecoder: 'Verify in decoder',
+    shareNote: 'Share links contain only the header and payload, never the key.',
+    signedWithoutAlg: (alg: string) =>
+      `The header has no alg, so the token was signed with the selected ${alg}. Recipients must know the algorithm in advance`,
+    signError: (detail: string) => `Could not sign: ${detail}`,
+    headerInvalid: (detail: string) => `Invalid header JSON: ${detail}`,
+    payloadInvalid: (detail: string) => `Invalid payload JSON: ${detail}`,
+  },
+  keyPanel: {
+    secretLabel: 'Secret',
+    secretBase64: 'Base64 encoded',
+    secretDecoded: (variant: 'base64' | 'base64url', bytes: number) =>
+      `Decoded as ${variant}: ${bytes} bytes (${bytes * 8} bits)`,
+    publicKeyLabel: 'Public key (PEM / JWK / JWKS / X.509 certificate)',
+    privateKeyLabel: 'Private key (PKCS#8 PEM / JWK)',
+    generatedPublicKeyLabel: 'Matching public key (for verification)',
+    generateKeyPair: 'Generate sample key pair',
+    generating: 'Generating…',
+  },
+  common: {
+    unsupportedAlg: (alg: string) => `Algorithm ${alg} is not supported`,
+    algUnavailable: (alg: string) =>
+      `This browser does not support ${alg} (no WebCrypto support). Try a newer browser`,
+    unavailableSuffix: ' (not supported by this browser)',
+    copied: 'Copied',
+    copyFailed: 'Copy failed',
+    specPrefix: 'Spec: ',
+    dateOutOfRange: 'Cannot be converted to a date',
+    notJsonObject: 'Not a JSON object',
+    withDetail: (message: string, detail: string) => `${message} (${detail})`,
+    withReason: (message: string, reason: string) => `${message}: ${reason}`,
+    describeChar: (char: string) =>
+      char === ' ' || char === '\u3000' ? 'a space' : char === '\t' ? 'a tab' : `"${char}"`,
+  },
+  decodeErrors: {
+    empty: 'Paste a JWT',
+    jwe: 'JWE (encrypted JWT) is not supported',
+    'segment-count': 'A JWT must consist of three segments: header.payload.signature',
+    'header-encoding': 'The header is not valid base64url',
+    'header-json': 'The header is not valid JSON',
+    'header-not-object': 'The header is not a JSON object',
+    'payload-encoding': 'The payload is not valid base64url (UTF-8)',
+    'signature-encoding': 'The signature is not valid base64url',
+  } satisfies Record<DecodeErrorCode, string>,
+  keyErrors: {
+    empty: 'No key entered',
+    base64: 'The secret is not valid base64',
+    'unsupported-pem':
+      'This PEM format is not supported. Convert it to PKCS#8 / SPKI (e.g. openssl pkcs8 -topk8 -nocrypt / openssl pkey -pubout)',
+    'unknown-format': 'Unrecognized key format (enter a PEM, JWK or JWKS)',
+    'jwk-not-private': 'Signing requires a private JWK (containing "d" or "priv")',
+    'import-failed': 'Could not import the key',
+  } satisfies Record<KeyErrorCode, string>,
+  base64Errors: {
+    'invalid-char': 'Contains a character that is not allowed in base64',
+    'mixed-alphabet': 'Mixes standard base64 characters (+ /) with base64url characters (- _)',
+    'bad-length': 'Invalid length (the base64 text appears to be truncated)',
+    'bad-padding': 'Invalid padding (=) position or count',
+    'non-canonical': 'Invalid last character (the base64 text does not end correctly)',
+  } satisfies Record<Base64ErrorReason, string>,
+  claimDescriptions: {
+    iss: 'Issuer',
+    sub: 'Subject',
+    aud: 'Audience',
+    exp: 'Expiration time',
+    nbf: 'Not before',
+    iat: 'Issued at',
+    jti: 'JWT ID',
+    name: 'Full name',
+    given_name: 'Given name',
+    family_name: 'Family name',
+    email: 'Email address',
+    email_verified: 'Email verified',
+    auth_time: 'Authentication time',
+    nonce: 'Value to prevent replay attacks',
+    azp: 'Authorized party',
+    scope: 'Scope',
+    updated_at: 'Last updated',
+  } as Record<string, string>,
+  headerDescriptions: {
+    alg: 'Signing algorithm',
+    typ: 'Media type of the token (usually "JWT")',
+    cty: 'Content type',
+    kid: 'Key ID',
+    jku: 'JWK Set URL',
+    jwk: 'Public key (JWK)',
+    x5u: 'X.509 URL',
+    x5c: 'X.509 certificate chain',
+    x5t: 'X.509 certificate SHA-1 thumbprint',
+    'x5t#S256': 'X.509 certificate SHA-256 thumbprint',
+    crit: 'Critical extensions',
+  } as Record<string, string>,
+  specWarnings: {
+    'alg-missing': () => 'The header has no alg. alg is a required header parameter',
+    'alg-invalid': () => 'alg must be a string',
+    'alg-none': () =>
+      'Tokens with "alg": "none" are unsigned, so tampering cannot be detected. Recipients must not accept them unless explicitly allowed',
+    'none-with-signature': () =>
+      'The signature is not empty even though "alg" is "none". The signature of an unsecured JWS must be the empty octet sequence',
+    'payload-not-json': () => 'The payload is not JSON. A JWT claims set must be a JSON object',
+    'payload-not-object': () =>
+      'The payload is not a JSON object. A JWT claims set must be a JSON object',
+    'claim-not-numeric-date': (w) =>
+      `${w.claim} must be a NumericDate (seconds since 1970-01-01T00:00:00Z)`,
+    'claim-not-string': (w) => `${w.claim} must be a string`,
+    'aud-invalid': () => 'aud must be a string or an array of strings',
+    expired: () => 'This token has expired (exp)',
+    'not-yet-valid': () => 'This token is not yet valid (nbf)',
+    'hmac-key-short': (w) =>
+      `The secret is ${w.bits} bits. ${w.alg} requires a key at least as long as the hash output (${w.required} bits)`,
+  } satisfies SpecWarningMessages as SpecWarningMessages,
+};
+
+export type Messages = typeof en;

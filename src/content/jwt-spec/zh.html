@@ -1,0 +1,717 @@
+<h1>JWT 规范</h1>
+<p class="doc__lead">
+  本页结合 RFC 的相关章节，介绍 JWT（JSON Web
+  Token，读音同英文单词“jot”）的结构、头部、声明、签名算法， 以及安全使用时需要注意的事项。
+</p>
+
+<nav class="doc__toc" aria-label="目录">
+  <ol>
+    <li><a href="#overview">什么是 JWT</a></li>
+    <li><a href="#structure">结构</a></li>
+    <li><a href="#header">头部</a></li>
+    <li><a href="#claims">声明（载荷）</a></li>
+    <li><a href="#algorithms">签名算法</a></li>
+    <li><a href="#validation">验证步骤</a></li>
+    <li><a href="#security">安全注意事项</a></li>
+    <li><a href="#examples">示例</a></li>
+    <li><a href="#references">相关规范</a></li>
+  </ol>
+</nav>
+
+<section id="overview">
+  <h2>1. 什么是 JWT</h2>
+  <p>
+    JWT 是一种将双方之间传递的信息（<strong>声明</strong>）表示为紧凑字符串的格式，可以安全地放入
+    URL 中（<a href="https://www.rfc-editor.org/rfc/rfc7519#section-1" rel="noopener noreferrer"
+      >RFC 7519 §1</a
+    >）。它被广泛用于 OAuth 2.0 的访问令牌和 OpenID Connect 的 ID 令牌等场景。
+  </p>
+  <p>JWT 使用以下两种格式之一来保护声明。</p>
+  <ul>
+    <li>
+      <strong>JWS</strong>（JSON Web Signature，<a
+        href="https://www.rfc-editor.org/rfc/rfc7515"
+        rel="noopener noreferrer"
+        >RFC 7515</a
+      >）：通过签名或 MAC <strong>检测篡改</strong>。任何人都可以读取内容。
+      通常所说的“JWT”指的就是这种格式。
+    </li>
+    <li>
+      <strong>JWE</strong>（JSON Web Encryption，<a
+        href="https://www.rfc-editor.org/rfc/rfc7516"
+        rel="noopener noreferrer"
+        >RFC 7516</a
+      >）：对内容进行<strong>加密</strong>。由 5 个部分组成。本工具不支持此格式。
+    </li>
+  </ul>
+  <p class="doc__note">
+    JWS 格式的 JWT 并未加密。base64url
+    是任何人都能还原的编码，因此不要在载荷中放入密码、个人信息等机密内容。
+  </p>
+</section>
+
+<section id="structure">
+  <h2>2. 结构</h2>
+  <p>
+    JWS 格式的 JWT 是用 <code>.</code> 连接 3 个部分的字符串（JWS Compact Serialization，<a
+      href="https://www.rfc-editor.org/rfc/rfc7515#section-7.1"
+      rel="noopener noreferrer"
+      >RFC 7515 §7.1</a
+    >）。
+  </p>
+  <div class="doc__token token">
+    <span class="seg seg--header">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9</span
+    ><span class="seg seg--dot">.</span
+    ><span class="seg seg--payload"
+      >eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0</span
+    ><span class="seg seg--dot">.</span
+    ><span class="seg seg--signature">KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30</span>
+  </div>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col">部分</th>
+          <th scope="col">内容</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row"><span class="seg--header">头部</span></th>
+          <td>对表示签名算法等信息的 JSON 对象（JOSE 头部）进行 base64url 编码后的结果</td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="seg--payload">载荷</span></th>
+          <td>对声明集合（JWT Claims Set）的 JSON 对象进行 base64url 编码后的结果</td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="seg--signature">签名</span></th>
+          <td>
+            对“头部<code>.</code>载荷”字符串（签名输入）计算的签名或 MAC，再进行 base64url
+            编码后的结果
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li>
+      base64url 是可在 URL 中安全使用的 base64 变体，用 <code>-</code> <code>_</code> 代替
+      <code>+</code> <code>/</code>，并省略末尾的 <code>=</code>（<a
+        href="https://www.rfc-editor.org/rfc/rfc7515#section-2"
+        rel="noopener noreferrer"
+        >RFC 7515 §2</a
+      >、<a href="https://www.rfc-editor.org/rfc/rfc4648#section-5" rel="noopener noreferrer"
+        >RFC 4648 §5</a
+      >）。
+    </li>
+    <li>
+      签名是针对编码<strong>之后</strong>的字符串计算的。因此，即使只是 JSON
+      中的空白或键的顺序发生变化，签名也会不一致。
+    </li>
+    <li>
+      JSON 使用 UTF-8 编码（<a
+        href="https://www.rfc-editor.org/rfc/rfc7519#section-7.2"
+        rel="noopener noreferrer"
+        >RFC 7519 §7.2</a
+      >）。
+    </li>
+  </ul>
+</section>
+
+<section id="header">
+  <h2>3. 头部（JOSE 头部）</h2>
+  <p>
+    主要的头部参数如下（<a
+      href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1"
+      rel="noopener noreferrer"
+      >RFC 7515 §4.1</a
+    >）。
+  </p>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col">名称</th>
+          <th scope="col">含义</th>
+          <th scope="col">规范</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>alg</code></td>
+          <td><strong>必需。</strong>签名算法（<a href="#algorithms">第 5 节</a>）</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1.1" rel="noopener noreferrer"
+              >RFC 7515 §4.1.1</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>typ</code></td>
+          <td>
+            令牌类型。JWT 推荐使用 <code>"JWT"</code>。为区分用途，也可能使用
+            <code>"at+jwt"</code>（访问令牌）等值
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1.9" rel="noopener noreferrer"
+              >RFC 7515 §4.1.9</a
+            >、
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-5.1" rel="noopener noreferrer"
+              >RFC 7519 §5.1</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>cty</code></td>
+          <td>载荷的类型。在 JWT 中嵌套 JWT 时为 <code>"JWT"</code></td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-5.2" rel="noopener noreferrer"
+              >RFC 7519 §5.2</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>kid</code></td>
+          <td>签名所用密钥的 ID。用于从多个密钥（JWKS）中选出验证用的密钥</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1.4" rel="noopener noreferrer"
+              >RFC 7515 §4.1.4</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>jku</code> / <code>jwk</code></td>
+          <td>验证用公钥的获取 URL / 公钥本身</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1.2" rel="noopener noreferrer"
+              >RFC 7515 §4.1.2–4.1.3</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>x5u</code> / <code>x5c</code> / <code>x5t</code> / <code>x5t#S256</code></td>
+          <td>X.509 证书的 URL / 证书链 / 证书指纹</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1.5" rel="noopener noreferrer"
+              >RFC 7515 §4.1.5–4.1.8</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>crit</code></td>
+          <td>接收方必须理解的扩展参数列表</td>
+          <td>
+            <a
+              href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1.11"
+              rel="noopener noreferrer"
+              >RFC 7515 §4.1.11</a
+            >
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="doc__note">
+    <code>jku</code> / <code>jwk</code> / <code>x5u</code> / <code>x5c</code>
+    可以由令牌的发送方随意填写。如果接收方信任这些值来决定验证密钥，攻击者用自己的密钥签名的令牌就会通过验证。请从接收方事先确定的密钥（或可信签发者的
+    JWKS）中选择验证密钥。
+  </p>
+</section>
+
+<section id="claims">
+  <h2>4. 声明（载荷）</h2>
+  <p>
+    载荷是一个 JSON 对象，其中的每个成员称为<strong>声明</strong>。声明分为 3 类（<a
+      href="https://www.rfc-editor.org/rfc/rfc7519#section-4"
+      rel="noopener noreferrer"
+      >RFC 7519 §4</a
+    >）。
+  </p>
+  <ul>
+    <li><strong>注册声明</strong>：RFC 7519 中定义的通用声明（见下表）。均为可选</li>
+    <li>
+      <strong>公共声明</strong>： 使用在<a
+        href="https://www.iana.org/assignments/jwt/jwt.xhtml"
+        rel="noopener noreferrer"
+        >IANA 的 JWT Claims 注册表</a
+      >中注册的名称（如 <code>email</code>），或使用 URI 等不会冲突的名称的声明
+    </li>
+    <li><strong>私有声明</strong>：发送方与接收方之间约定的声明</li>
+  </ul>
+
+  <h3>注册声明</h3>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col">名称</th>
+          <th scope="col">含义</th>
+          <th scope="col">类型</th>
+          <th scope="col">规范</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>iss</code></td>
+          <td>签发者（Issuer）</td>
+          <td>StringOrURI</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.1" rel="noopener noreferrer"
+              >RFC 7519 §4.1.1</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>sub</code></td>
+          <td>主题（Subject）。通常为用户 ID</td>
+          <td>StringOrURI</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.2" rel="noopener noreferrer"
+              >RFC 7519 §4.1.2</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>aud</code></td>
+          <td>受众（Audience）。允许接收该令牌的一方</td>
+          <td>StringOrURI 或其数组</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.3" rel="noopener noreferrer"
+              >RFC 7519 §4.1.3</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>exp</code></td>
+          <td>过期时间。在此时间<strong>及之后</strong>不得接受</td>
+          <td>NumericDate</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.4" rel="noopener noreferrer"
+              >RFC 7519 §4.1.4</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>nbf</code></td>
+          <td>生效时间。在此时间<strong>之前</strong>不得接受</td>
+          <td>NumericDate</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.5" rel="noopener noreferrer"
+              >RFC 7519 §4.1.5</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>iat</code></td>
+          <td>签发时间</td>
+          <td>NumericDate</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.6" rel="noopener noreferrer"
+              >RFC 7519 §4.1.6</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>jti</code></td>
+          <td>JWT ID。唯一标识令牌，用于检测重复使用（重放）</td>
+          <td>字符串</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.7" rel="noopener noreferrer"
+              >RFC 7519 §4.1.7</a
+            >
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <dl class="doc__terms">
+    <dt>NumericDate</dt>
+    <dd>
+      自 1970-01-01T00:00:00Z 起的<strong>秒数</strong>（不是毫秒）。可以是小数（<a
+        href="https://www.rfc-editor.org/rfc/rfc7519#section-2"
+        rel="noopener noreferrer"
+        >RFC 7519 §2</a
+      >）。例：<code>1735689600</code> = 2025-01-01T00:00:00Z
+    </dd>
+    <dt>StringOrURI</dt>
+    <dd>
+      任意字符串。但如果包含 <code>:</code>，则必须是 URI。比较时区分大小写（<a
+        href="https://www.rfc-editor.org/rfc/rfc7519#section-2"
+        rel="noopener noreferrer"
+        >RFC 7519 §2</a
+      >）
+    </dd>
+  </dl>
+  <p>
+    在判断 <code>exp</code> 和
+    <code>nbf</code>
+    时，考虑到服务器之间的时钟偏差，通常允许设置不超过几分钟的宽限时间（leeway）（<a
+      href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.4"
+      rel="noopener noreferrer"
+      >RFC 7519 §4.1.4</a
+    >）。
+  </p>
+</section>
+
+<section id="algorithms">
+  <h2>5. 签名算法</h2>
+  <p>
+    这些是头部 <code>alg</code> 中指定的值，定义于
+    <a href="https://www.rfc-editor.org/rfc/rfc7518#section-3.1" rel="noopener noreferrer"
+      >RFC 7518 §3.1</a
+    >（JWA）等规范中。本工具支持下表中的全部算法。
+  </p>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col">alg</th>
+          <th scope="col">方式</th>
+          <th scope="col">密钥</th>
+          <th scope="col">规范</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>HS256</code> <code>HS384</code> <code>HS512</code></td>
+          <td>HMAC + SHA-2（对称密钥）</td>
+          <td>长度不小于哈希输出长度（256/384/512 bit）的随机密钥</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7518#section-3.2" rel="noopener noreferrer"
+              >RFC 7518 §3.2</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>RS256</code> <code>RS384</code> <code>RS512</code></td>
+          <td>RSASSA-PKCS1-v1_5 + SHA-2</td>
+          <td>RSA 2048 bit 及以上</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7518#section-3.3" rel="noopener noreferrer"
+              >RFC 7518 §3.3</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>ES256</code> <code>ES384</code> <code>ES512</code></td>
+          <td>ECDSA + SHA-2</td>
+          <td>
+            曲线 P-256 / P-384 / <strong>P-521</strong>（ES512 对应的是 P-521 而不是 512）。签名不是
+            DER 格式，而是 R 和 S 的拼接
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7518#section-3.4" rel="noopener noreferrer"
+              >RFC 7518 §3.4</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>PS256</code> <code>PS384</code> <code>PS512</code></td>
+          <td>RSASSA-PSS + SHA-2</td>
+          <td>RSA 2048 bit 及以上</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7518#section-3.5" rel="noopener noreferrer"
+              >RFC 7518 §3.5</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>EdDSA</code></td>
+          <td>
+            EdDSA（曲线由密钥的 <code>crv</code> 决定）。已被 RFC 9864 弃用，改用
+            <code>Ed25519</code> / <code>Ed448</code>
+          </td>
+          <td>Ed25519 或 Ed448（本工具仅支持 Ed25519）</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8037#section-3.1" rel="noopener noreferrer"
+              >RFC 8037 §3.1</a
+            >,
+            <a href="https://www.rfc-editor.org/rfc/rfc9864" rel="noopener noreferrer">RFC 9864</a>
+          </td>
+        </tr>
+        <tr>
+          <td><code>Ed25519</code></td>
+          <td>Ed25519 签名（通过 alg 同时指定曲线的新名称）</td>
+          <td>Ed25519</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc9864" rel="noopener noreferrer">RFC 9864</a>
+          </td>
+        </tr>
+        <tr>
+          <td><code>ML-DSA-44</code> <code>ML-DSA-65</code> <code>ML-DSA-87</code></td>
+          <td>ML-DSA（FIPS 204 抗量子签名）</td>
+          <td>ML-DSA 密钥（JWK 中为 <code>kty: "AKP"</code>）。仅限支持的浏览器</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc9964" rel="noopener noreferrer">RFC 9964</a>
+          </td>
+        </tr>
+        <tr>
+          <td><code>none</code></td>
+          <td>无签名（Unsecured JWS）。签名部分为空</td>
+          <td>无</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7518#section-3.6" rel="noopener noreferrer"
+              >RFC 7518 §3.6</a
+            >
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>选择建议</h3>
+  <ul>
+    <li>
+      <strong>签发方与验证方相同（在同一服务内）</strong>：可以使用 HS256。
+      但所有验证方都持有密钥，因此验证方也能伪造令牌
+    </li>
+    <li>
+      <strong>验证方较多或位于外部</strong>：使用可通过公钥验证的 ES256 / EdDSA / RS256 / PS256。
+      私钥仅由签发方持有
+    </li>
+    <li>
+      <strong>不要使用 <code>none</code></strong
+      >（除非明确允许，接收方必须拒绝）
+    </li>
+  </ul>
+</section>
+
+<section id="validation">
+  <h2>6. 验证步骤</h2>
+  <p>
+    接收方至少应按以下步骤验证令牌（概括自
+    <a href="https://www.rfc-editor.org/rfc/rfc7519#section-7.2" rel="noopener noreferrer"
+      >RFC 7519 §7.2</a
+    >、<a href="https://www.rfc-editor.org/rfc/rfc8725#section-3" rel="noopener noreferrer"
+      >RFC 8725 §3</a
+    >）。只要有任何一步失败，就拒绝该令牌。
+  </p>
+  <ol class="doc__steps">
+    <li>
+      用 <code>.</code> 将字符串分成 3 部分，对头部进行 base64url 解码并解析为 JSON。如果
+      <code>crit</code> 中列出了不支持的扩展，则拒绝该令牌
+    </li>
+    <li>
+      确认 <code>alg</code>
+      是<strong>事先允许的算法</strong>（不要直接信任令牌中的
+      <code>alg</code>）
+    </li>
+    <li>使用接收方确定的密钥验证签名（<code>kid</code> 仅用于选择候选密钥）</li>
+    <li>对载荷进行 base64url 解码，并解析为 JSON 对象</li>
+    <li>将 <code>exp</code> / <code>nbf</code> 与当前时间比较（如有需要，设置几分钟的宽限时间）</li>
+    <li>
+      确认 <code>iss</code> 是可信的签发者，且 <code>aud</code>
+      中包含自己
+    </li>
+    <li>确认各用途的 <code>typ</code>、必需声明等应用特定的规则</li>
+  </ol>
+  <p>
+    本工具的解码器会执行第 1～5 步，并将违反规范之处显示为警告。第 3 步在输入验证密钥后执行，第 2
+    步的允许列表为本工具支持的算法。第 6、7 步因应用而异，请在实现中自行确认。
+  </p>
+</section>
+
+<section id="security">
+  <h2>7. 安全注意事项</h2>
+  <p>
+    以下摘录汇总 JWT 最佳实践的
+    <a href="https://www.rfc-editor.org/rfc/rfc8725" rel="noopener noreferrer">RFC 8725</a>（JWT
+    BCP）中特别重要的内容。
+  </p>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col">注意点</th>
+          <th scope="col">内容</th>
+          <th scope="col">规范</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">验证算法</th>
+          <td>
+            不要信任令牌中的 <code>alg</code>，而应通过允许列表确认。尤其要注意将 RS256 的公钥当作
+            HS256 密钥使用的“算法混淆攻击”，以及利用 <code>alg: none</code>
+            绕过签名
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8725#section-3.1" rel="noopener noreferrer"
+              >RFC 8725 §3.1</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">使用合适的算法</th>
+          <td>选择经过实践检验、且库已正确实现的算法</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8725#section-3.2" rel="noopener noreferrer"
+              >RFC 8725 §3.2</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">确保密钥的熵</th>
+          <td>不要将人类可记忆的密码用作 HMAC 密钥，否则可能被暴力破解</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8725#section-3.5" rel="noopener noreferrer"
+              >RFC 8725 §3.5</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">验证签发者和主题</th>
+          <td>
+            确认令牌是由 <code>iss</code> 签发者的密钥签名的，并且
+            <code>sub</code> 对应用而言是有效的主题（或签发者与主题的组合）
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8725#section-3.8" rel="noopener noreferrer"
+              >RFC 8725 §3.8</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">验证受众</th>
+          <td>
+            使用 <code>aud</code>
+            拒绝面向其他服务的令牌（防止替换攻击）
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8725#section-3.9" rel="noopener noreferrer"
+              >RFC 8725 §3.9</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">不要信任收到的声明</th>
+          <td>
+            不要将 <code>kid</code>、<code>jku</code>
+            等值直接用于 SQL、文件路径或 URL（会导致注入或 SSRF）
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8725#section-3.10" rel="noopener noreferrer"
+              >RFC 8725 §3.10</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">明确指定类型</th>
+          <td>
+            为避免混淆用途不同的 JWT（如 ID 令牌与访问令牌），使用 <code>typ</code>
+            加以区分
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8725#section-3.11" rel="noopener noreferrer"
+              >RFC 8725 §3.11</a
+            >
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>运维注意事项</h3>
+  <ul>
+    <li>
+      <strong>JWT 签发后难以撤销。</strong>由于服务器端不保存状态，即使泄露，在
+      <code>exp</code>
+      之前仍可被使用。应缩短有效期，必要时结合刷新令牌或吊销列表使用
+    </li>
+    <li>
+      <strong>注意存储位置。</strong>在浏览器中，为防止被 XSS 窃取，应仔细考虑存储方式（如 Cookie 的
+      <code>HttpOnly</code> 属性等）
+    </li>
+    <li>
+      <strong>不要将生产环境的令牌粘贴到外部网站。</strong
+      >本工具仅在浏览器内处理，但一般的在线工具可能会将其发送出去
+    </li>
+  </ul>
+</section>
+
+<section id="examples">
+  <h2>8. 示例</h2>
+  <p>点击链接即可在本工具的解码器中打开该令牌。</p>
+  <dl class="doc__examples">
+    <dt>常见的令牌（HS256）</dt>
+    <dd>
+      <a
+        href="./#token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJzdWIiOiJ1c2VyLTEyMyIsImF1ZCI6Imh0dHBzOi8vYXBpLmV4YW1wbGUuY29tIiwiaWF0IjoxNzY3MjI1NjAwLCJleHAiOjQxMDI0NDQ4MDB9.-zUs1P9p02-D_UPK_GyZ1wI-T8B6Oq_I4mTvim8S-vs"
+        >包含 iss / sub / aud / iat / exp 的令牌</a
+      >。可以用密钥 <code>a-string-secret-at-least-256-bits-long</code> 验证。
+    </dd>
+    <dt>已过期的令牌</dt>
+    <dd>
+      <a
+        href="./#token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTEyMyIsImlhdCI6MTU3NzgzNjgwMCwiZXhwIjoxNTc3ODQwNDAwfQ.wko_GzlcjcBMpWOiY1BiMQl1gmAGGo7mteyCDR4tJEQ"
+        ><code>exp</code> 已过去的令牌</a
+      >。即使签名正确，也会显示过期警告。
+    </dd>
+    <dt>无签名的令牌（alg: none）</dt>
+    <dd>
+      <a
+        href="./#token=eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1c2VyLTEyMyIsImFkbWluIjp0cnVlfQ."
+        ><code>alg: none</code> 的令牌</a
+      >。签名部分为空，任何人都可以生成。
+    </dd>
+  </dl>
+</section>
+
+<section id="references">
+  <h2>9. 相关规范</h2>
+  <ul class="doc__refs">
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc7519" rel="noopener noreferrer">RFC 7519</a>
+      JSON Web Token (JWT)
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc7515" rel="noopener noreferrer">RFC 7515</a>
+      JSON Web Signature (JWS)
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc7516" rel="noopener noreferrer">RFC 7516</a>
+      JSON Web Encryption (JWE)
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc7517" rel="noopener noreferrer">RFC 7517</a>
+      JSON Web Key (JWK)
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc7518" rel="noopener noreferrer">RFC 7518</a>
+      JSON Web Algorithms (JWA)
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc7638" rel="noopener noreferrer">RFC 7638</a>
+      JWK Thumbprint
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc8037" rel="noopener noreferrer">RFC 8037</a>
+      CFRG Elliptic Curves (EdDSA) for JOSE
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc8725" rel="noopener noreferrer">RFC 8725</a>
+      JWT Best Current Practices
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc9068" rel="noopener noreferrer">RFC 9068</a>
+      JWT Profile for OAuth 2.0 Access Tokens
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc9864" rel="noopener noreferrer">RFC 9864</a>
+      Fully-Specified Algorithms for JOSE and COSE
+    </li>
+    <li>
+      <a href="https://openid.net/specs/openid-connect-core-1_0.html" rel="noopener noreferrer"
+        >OpenID Connect Core 1.0</a
+      >（ID 令牌）
+    </li>
+    <li>
+      <a href="https://www.iana.org/assignments/jose/jose.xhtml" rel="noopener noreferrer"
+        >IANA JOSE 注册表</a
+      >
+      /
+      <a href="https://www.iana.org/assignments/jwt/jwt.xhtml" rel="noopener noreferrer"
+        >IANA JWT 注册表</a
+      >
+    </li>
+  </ul>
+</section>
