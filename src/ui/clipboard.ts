@@ -1,6 +1,6 @@
 import { m } from '../i18n';
 
-/** クリップボードにコピーし、ボタンのラベルで結果を一時的に表示する。 */
+/** Copy to the clipboard and briefly show the result in the button label. */
 export async function copyWithFeedback(button: HTMLButtonElement, value: string): Promise<void> {
   const original = button.textContent;
   try {

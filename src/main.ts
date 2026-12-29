@@ -6,7 +6,7 @@ import { createEncoder } from './ui/encoder';
 import { initModes } from './ui/modes';
 import { initSite } from './ui/site';
 
-// 言語・テーマを先に適用してから各画面を作る
+// Apply language and theme before building the views
 initSite();
 const modes = initModes();
 const decoder = createDecoder(qs(document, '#panel-decoder'), {
@@ -23,10 +23,10 @@ const encoder = createEncoder(qs(document, '#panel-encoder'), {
 });
 
 /**
- * URL（?... または #...）で指定された内容を反映する。
- * token があればデコーダを、header / payload / alg があればエンコーダを開く（両方あればデコーダ）。
- * tab があればその画面を開く。token / header / payload / alg のどれかを反映したら true を返す。
- * ページ表示後のフラグメント変更時は、古いクエリを読み直さないよう includeQuery を false にする。
+ * Applies state specified in the URL (?... or #...).
+ * Opens the decoder if token is present, or the encoder for header / payload / alg (decoder if both).
+ * Opens the view given by tab. Returns true if any of token / header / payload / alg was applied.
+ * On fragment changes after page load, set includeQuery to false so the stale query is not re-read.
  */
 function applyUrlState(includeQuery: boolean): boolean {
   const state = parseUrlState(includeQuery ? window.location.search : '', window.location.hash);
@@ -38,7 +38,7 @@ function applyUrlState(includeQuery: boolean): boolean {
     decoder.load(state.token);
     modes.select('decoder');
   }
-  // tab の明示指定は、token / header などから決めた画面より優先する
+  // An explicit tab takes precedence over the view inferred from token / header etc.
   if (state.tab) modes.select(state.tab);
   return state.encoder !== undefined || state.token !== undefined;
 }
@@ -46,7 +46,7 @@ function applyUrlState(includeQuery: boolean): boolean {
 window.addEventListener('hashchange', () => applyUrlState(false));
 
 if (!applyUrlState(true)) {
-  // URL で何も指定がなければ、エンコーダのサンプルトークンをデコーダに表示する
+  // If the URL specifies nothing, show the encoder's sample token in the decoder
   void encoder.ready.then(() => {
     const { token, material } = encoder.current();
     decoder.load(token, material);

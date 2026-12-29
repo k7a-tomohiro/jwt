@@ -4,8 +4,8 @@ import { localizedContent } from './build/localized-content.ts';
 import { CONTENT_DIR, PAGES } from './site.config.ts';
 
 /**
- * 本番ビルドにのみ CSP を埋め込む（開発サーバは HMR のためインラインスタイルを使うので除外）。
- * connect-src 'none' により、トークンや鍵が外部へ送信されないことをブラウザに強制させる。
+ * Embeds the CSP in production builds only (the dev server is excluded since HMR uses inline styles).
+ * connect-src 'none' makes the browser enforce that tokens and keys are never sent anywhere.
  */
 function contentSecurityPolicy(): Plugin {
   const policy = [
@@ -31,12 +31,12 @@ function contentSecurityPolicy(): Plugin {
 }
 
 export default defineConfig({
-  // 相対パスにすることで https://<user>.github.io/<repo>/ でもカスタムドメインでも動作する
+  // A relative base works both at https://<user>.github.io/<repo>/ and on a custom domain
   base: './',
   plugins: [localizedContent(CONTENT_DIR), contentSecurityPolicy()],
   build: {
     target: 'es2022',
-    // ページ一覧は site.config.ts で管理する
+    // The page list is managed in site.config.ts
     rollupOptions: {
       input: PAGES,
     },

@@ -1,60 +1,105 @@
-# 開発ガイド
+<!-- markdownlint-disable MD013 -->
 
-## セットアップ
+# Development Guide
 
-Node.js のバージョンは [.nvmrc](../.nvmrc) を参照。
+## Setup
+
+Requirements: Node.js (see [.nvmrc](../.nvmrc) for the version used in CI; `>=22` is required)
+and npm.
 
 ```sh
 npm install
-npm run dev        # 開発サーバー（http://localhost:5173）
-npm run check      # lint + フォーマットチェック + 型チェック + テスト
-npm run build      # dist/ に静的ファイルを出力
-npm run preview    # ビルド結果をローカルで確認
+npm run dev        # dev server (http://localhost:5173)
+npm run check      # lint + format check + type check + tests
+npm run build      # type check, then write static files to dist/
+npm run preview    # serve the production build locally
 ```
 
-コミット前に `npm run check` が通ることを確認する。CI（[ci.yml](../.github/workflows/ci.yml)）でも同じチェックとビルドを実行する。
+Make sure `npm run check` passes before committing. CI ([ci.yml](../.github/workflows/ci.yml))
+runs the same checks plus a build.
 
-## ディレクトリ構成
+## Scripts
+
+| Script                 | Description                                           |
+| ---------------------- | ----------------------------------------------------- |
+| `npm run dev`          | Start the Vite dev server with hot reload             |
+| `npm run build`        | Type check and build the production site into `dist`  |
+| `npm run preview`      | Serve `dist` locally (includes the production CSP)    |
+| `npm test`             | Run the test suite once                               |
+| `npm run test:watch`   | Run tests in watch mode                               |
+| `npm run typecheck`    | Type check app, tests, and build config               |
+| `npm run lint`         | Run ESLint                                            |
+| `npm run format`       | Format all files with Prettier                        |
+| `npm run format:check` | Check formatting without writing                      |
+| `npm run check`        | lint + format:check + typecheck + test (what CI runs) |
+
+The production CSP is only injected by `vite build`, so use `npm run preview` to test anything
+CSP-related; `npm run dev` does not enforce it.
+
+## Directory layout
 
 ```txt
-├── index.html               ツール本体のマークアップ（静的な構造はここに置く）
-├── jwt-spec.html            JWT 仕様解説ページ（外枠のみ。本文は src/content/）
-├── url-spec.html            URL パラメータ仕様ページ（外枠のみ。本文は src/content/）
-├── site.config.ts           ページ一覧（ビルド入力）
-├── build/                   言語別のドキュメント本文を埋め込む Vite プラグイン
-├── public/                  そのままコピーされる静的ファイル
-│   ├── favicon.svg          ファビコン
-│   ├── logo.svg             ヘッダーのロゴ（<use> で参照し、テーマに追従）
-│   └── init.js              初回描画前に保存済みの言語とテーマを適用
+├── index.html               Markup for the tool itself (static structure lives here)
+├── jwt-spec.html            JWT specification guide page (shell only; body in src/content/)
+├── url-spec.html            URL parameter specification page (shell only; body in src/content/)
+├── site.config.ts           List of pages (build input, also used by tests)
+├── build/                   Vite plugin that embeds per-language documentation bodies
+├── public/                  Static files copied as-is
+│   ├── favicon.svg          Favicon
+│   ├── logo.svg             Header logo (referenced via <use> so it follows the theme)
+│   └── init.js              Applies the saved language and theme before first paint
 ├── src/
-│   ├── main.ts              ツールのエントリポイント（画面の初期化と接続のみ）
-│   ├── doc.ts               ドキュメントページのエントリポイント
-│   ├── i18n/                多言語対応（locales/<lang>.ts が辞書、dom.ts が HTML を翻訳）
-│   ├── content/             ドキュメントページの言語別本文（<page>/<lang>.html）
-│   ├── lib/                 ロジック層: DOM に依存しない純粋なコード（単体テスト対象）
-│   │   ├── base64url.ts     base64url のエンコード / デコード
-│   │   ├── json.ts          JSON のパース・整形・ハイライト用トークン化
-│   │   ├── jwt.ts           JWT の分割と組み立て（暗号処理なし）
-│   │   ├── algorithms.ts    対応アルゴリズムの定義
-│   │   ├── keys.ts          鍵の読み込み（PEM / JWK / JWKS）とサンプル鍵の生成
-│   │   ├── jws.ts           署名と検証（jose のラッパー）
-│   │   ├── claims.ts        exp / nbf など時刻系クレームのチェック
-│   │   ├── lint.ts          仕様上の警告（RFC の節番号付き）
-│   │   └── url-state.ts     URL パラメータの読み込みと共有 URL の生成
-│   ├── ui/                  UI 層: DOM 操作とイベント処理
-│   │   ├── messages.ts      エラーコードと警告を現在の言語の文言に変換
-│   │   ├── site.ts          全ページ共通の初期化（言語・テーマ・設定）
-│   │   ├── preferences.ts   設定の保存とテーマの適用
-│   │   ├── decoder.ts       デコーダー画面
-│   │   ├── encoder.ts       エンコーダー画面
-│   │   ├── key-panel.ts     鍵入力パネル（両画面で共有）
-│   │   ├── views.ts         トークン・JSON・クレーム表の描画
-│   │   └── modes.ts（画面切り替え）/ format.ts（日時表示）/ clipboard.ts / dom.ts
+│   ├── main.ts              Entry point of the tool (only initializes and wires up screens)
+│   ├── doc.ts               Entry point of the documentation pages
+│   ├── i18n/                Internationalization (locales/<lang>.ts are dictionaries,
+│   │                        dom.ts translates the HTML)
+│   ├── content/             Per-language documentation page bodies (<page>/<lang>.html)
+│   ├── lib/                 Logic layer: pure code with no DOM dependency (unit tested)
+│   │   ├── base64url.ts     base64url encoding / decoding
+│   │   ├── json.ts          JSON parsing, formatting, and tokenizing for highlighting
+│   │   ├── jwt.ts           Splitting and assembling JWTs (no cryptography)
+│   │   ├── algorithms.ts    Supported algorithm definitions
+│   │   ├── keys.ts          Key import (PEM / JWK / JWKS) and sample key generation
+│   │   ├── jws.ts           Signing and verification (wrapper around jose)
+│   │   ├── claims.ts        Checks for time-based claims such as exp / nbf
+│   │   ├── lint.ts          Specification warnings (with RFC section references)
+│   │   └── url-state.ts     Reading URL parameters and generating share URLs
+│   ├── ui/                  UI layer: DOM manipulation and event handling
+│   │   ├── messages.ts      Converts error codes and warnings into text in the current language
+│   │   ├── site.ts          Initialization shared by all pages (language, theme, settings)
+│   │   ├── preferences.ts   Persisting preferences and applying the theme
+│   │   ├── decoder.ts       Decoder screen
+│   │   ├── encoder.ts       Encoder screen
+│   │   ├── key-panel.ts     Key input panel (shared by both screens)
+│   │   ├── views.ts         Rendering of tokens, JSON, and claim tables
+│   │   └── modes.ts (screen switching) / format.ts (date display) / clipboard.ts / dom.ts
 │   └── styles/
-│       ├── main.css         デザイントークン（CSS 変数）と共通スタイル
-│       └── doc.css          ドキュメントページのスタイル
-├── tests/                   Vitest のテスト（lib/、ページ構造、i18n 辞書）
-└── .github/                 CI・Pages デプロイ・Dependabot の設定
+│       ├── main.css         Design tokens (CSS variables) and shared styles
+│       └── doc.css          Styles for the documentation pages
+├── tests/                   Vitest tests (lib/, page structure, i18n dictionaries)
+├── docs/                    Maintainer documentation
+└── .github/                 CI, Pages deployment, Dependabot
 ```
 
-設計方針やよくある変更の手順は [ARCHITECTURE.md](ARCHITECTURE.md)、デプロイは [DEPLOYMENT.md](DEPLOYMENT.md) を参照。
+## Tests
+
+Tests live in `tests/` and run in Node (no browser). They cover:
+
+- `lib/` modules, including real signing and verification for every algorithm via Node's WebCrypto
+  (ML-DSA prints an `ExperimentalWarning` on Node; this is expected).
+- Consistency checks between HTML, documentation, and code (`pages`, `i18n`, `jwt-spec`,
+  `url-spec`). These are what catch forgotten updates when you follow the recipes in
+  [ARCHITECTURE.md](ARCHITECTURE.md#common-changes).
+
+Apart from small helpers such as `ui/format.ts`, the UI layer has no automated tests. After UI changes, check the affected screens manually in
+`npm run dev`, and once in `npm run preview`, in both light and dark themes.
+
+## Code style
+
+- Formatting is enforced by Prettier (`.prettierrc.json`) and EditorConfig. Run `npm run format`.
+- Comments, identifiers, commit messages, and documentation are written in English.
+- Keep `lib/` free of DOM access and user-facing text (see [ARCHITECTURE.md](ARCHITECTURE.md#layers)).
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for design principles and recipes for common changes,
+[DEPLOYMENT.md](DEPLOYMENT.md) for deployment, and [MAINTENANCE.md](MAINTENANCE.md) for
+maintainer tasks.

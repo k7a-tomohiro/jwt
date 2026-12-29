@@ -1,0 +1,305 @@
+<h1>URL-Parameter</h1>
+<p class="doc__lead">
+  Durch Hinzufügen von Parametern zur URL wird die Seite mit bereits vorbelegten Werten im Decoder
+  oder Encoder geöffnet. Nutzen Sie dies für Links aus anderen Tools oder aus Dokumentationen oder
+  um Test-Tokens zu teilen.
+</p>
+
+<nav class="doc__toc" aria-label="Inhaltsverzeichnis">
+  <ol>
+    <li><a href="#format">URL-Format</a></li>
+    <li><a href="#params">Parameter</a></li>
+    <li><a href="#values">Format der Werte</a></li>
+    <li><a href="#rules">Verarbeitungsregeln</a></li>
+    <li><a href="#not-supported">Was nicht angegeben werden kann</a></li>
+    <li><a href="#privacy">Sicherheit und Datenschutz</a></li>
+    <li><a href="#share">Format der Freigabelinks</a></li>
+    <li><a href="#examples">Beispiele</a></li>
+    <li><a href="#compat">Kompatibilität</a></li>
+  </ol>
+</nav>
+
+<section id="format">
+  <h2>1. URL-Format</h2>
+  <p>
+    Parameter können entweder in der <strong>Query</strong> (nach <code>?</code>) oder im
+    <strong>Fragment</strong> (nach <code>#</code>) angegeben werden. Beide verwenden
+    <code>name=value</code>-Paare, die durch <code>&amp;</code> verbunden sind
+    (<code>application/x-www-form-urlencoded</code>).
+  </p>
+  <pre class="doc__code">
+https://k7a-tomohiro.github.io/jwt/?name=value&amp;name=value
+https://k7a-tomohiro.github.io/jwt/#name=value&amp;name=value</pre>
+  <p>
+    Kommt derselbe Parameter sowohl in der Query als auch im Fragment vor,
+    <strong>hat der Wert im Fragment Vorrang</strong>.
+  </p>
+</section>
+
+<section id="params">
+  <h2>2. Parameter</h2>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Ansicht</th>
+          <th scope="col">Wert</th>
+          <th scope="col">Beschreibung</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>token</code></td>
+          <td>Decoder</td>
+          <td>JWT</td>
+          <td>
+            Das JWT, das in den Decoder eingesetzt wird. Sämtliche Leerzeichen und Zeilenumbrüche
+            sowie ein vorangestelltes <code>Bearer </code> (ohne Beachtung der Groß-/Kleinschreibung)
+            werden ignoriert.
+          </td>
+        </tr>
+        <tr>
+          <td><code>header</code></td>
+          <td>Encoder</td>
+          <td>JSON oder base64url</td>
+          <td>
+            Header-JSON. Standardwert bei Weglassen: <code>{"alg":"HS256","typ":"JWT"}</code>.
+          </td>
+        </tr>
+        <tr>
+          <td><code>payload</code></td>
+          <td>Encoder</td>
+          <td>JSON oder base64url</td>
+          <td>Payload-JSON. Bei Weglassen wird eine Beispiel-Payload verwendet.</td>
+        </tr>
+        <tr>
+          <td><code>alg</code></td>
+          <td>Encoder</td>
+          <td>Name des Algorithmus</td>
+          <td>
+            Überschreibt <code>alg</code> im Header mit diesem Wert (hat auch in Kombination mit
+            <code>header</code> Vorrang). Wird ignoriert, wenn der Header kein gültiges JSON-Objekt
+            ist.
+          </td>
+        </tr>
+        <tr>
+          <td><code>tab</code></td>
+          <td>Beide</td>
+          <td><code>decoder</code> oder <code>encoder</code></td>
+          <td>
+            Die zu öffnende Ansicht. Hat Vorrang vor der Ansicht, die sich aus anderen Parametern
+            ergibt. Jeder andere Wert wird ignoriert.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Zulässige Werte für <code>alg</code>: <code>HS256</code> <code>HS384</code> <code>HS512</code>
+    <code>RS256</code> <code>RS384</code> <code>RS512</code> <code>PS256</code> <code>PS384</code>
+    <code>PS512</code> <code>ES256</code> <code>ES384</code> <code>ES512</code> <code>EdDSA</code>
+    <code>Ed25519</code> <code>ML-DSA-44</code> <code>ML-DSA-65</code> <code>ML-DSA-87</code>
+    <code>none</code> (Groß-/Kleinschreibung wird beachtet). Jeder andere Wert wird zwar in den
+    Header geschrieben, es wird jedoch kein Token erzeugt und ein Fehler wegen eines nicht
+    unterstützten Algorithmus angezeigt. Bei asymmetrischen Algorithmen (RS / PS / ES / EdDSA /
+    Ed25519 / ML-DSA) wird automatisch ein Beispiel-Schlüsselpaar erzeugt und zum Signieren
+    verwendet. <code>Ed25519</code> / <code>EdDSA</code> / <code>ML-DSA-*</code> werden
+    möglicherweise nicht von allen Browsern unterstützt; in diesem Fall wird eine Meldung angezeigt.
+  </p>
+  <p>
+    Alle anderen Parameter werden ignoriert (das Hinzufügen von <code>utm_source</code> o. Ä. hat
+    keine Auswirkung).
+  </p>
+</section>
+
+<section id="values">
+  <h2>3. Format der Werte (<code>header</code> / <code>payload</code>)</h2>
+  <p>Es kann eine der beiden folgenden Formen verwendet werden.</p>
+  <ul>
+    <li>
+      <strong>Reines JSON</strong> (URL-kodiert):
+      <code>payload=%7B%22sub%22%3A%22user1%22%7D</code>
+    </li>
+    <li>
+      <strong>base64url-kodiertes JSON</strong> (gleiches Format wie ein JWT-Segment):
+      <code>payload=eyJzdWIiOiJ1c2VyMSJ9</code>
+    </li>
+  </ul>
+  <p>Erkennungsregeln:</p>
+  <ol>
+    <li>
+      Besteht der Wert ausschließlich aus base64url-Zeichen (<code>A–Z a–z 0–9 - _</code>) und
+      ergibt die Dekodierung einen gültigen UTF-8-String, wird er als base64url behandelt.
+    </li>
+    <li>Andernfalls wird er unverändert als JSON-Text verwendet.</li>
+  </ol>
+  <p class="doc__note">
+    Sowohl in der Query als auch im Fragment wird <code>+</code> als Leerzeichen interpretiert
+    (<code>application/x-www-form-urlencoded</code>). Um ein <code>+</code> in JSON zu verwenden,
+    schreiben Sie es als <code>%2B</code> oder verwenden Sie base64url.
+  </p>
+</section>
+
+<section id="rules">
+  <h2>4. Verarbeitungsregeln</h2>
+  <ul>
+    <li>
+      <strong>Welche Ansicht geöffnet wird</strong>: Ist <code>token</code> vorhanden, öffnet sich
+      der Decoder; ist einer der Parameter <code>header</code> / <code>payload</code> /
+      <code>alg</code> vorhanden, öffnet sich der Encoder. Sind beide vorhanden, werden beide
+      befüllt und der Decoder wird angezeigt. Ist <code>tab</code> angegeben, öffnet sich die
+      entsprechende Ansicht.
+    </li>
+    <li>
+      <strong>Keine Parameter</strong>: Der Decoder zeigt ein Beispiel-Token, das aus den
+      Standardwerten des Encoders erzeugt wird.
+    </li>
+    <li>
+      <strong>Ungültige Werte</strong>: Werte, die kein gültiges JSON sind, werden trotzdem
+      unverändert in das Eingabefeld übernommen, und es wird ein Fehler angezeigt. Probleme mit der
+      Spezifikation (etwa ein fehlendes <code>alg</code>) werden als Warnungen angezeigt, und die
+      Verarbeitung wird fortgesetzt.
+    </li>
+    <li>
+      <strong>Änderungen bei geöffneter Seite</strong>: Ändert sich nach dem Laden der Seite nur das
+      Fragment, werden nur die Fragment-Parameter erneut eingelesen (die Query wird nicht erneut
+      eingelesen).
+    </li>
+    <li>
+      <strong>Die URL wird nicht umgeschrieben</strong>: Das Bearbeiten von Eingaben in der Ansicht
+      ändert die URL in der Adressleiste nicht. Um eine URL für den aktuellen Inhalt zu erhalten,
+      verwenden Sie „Freigabelink kopieren“.
+    </li>
+  </ul>
+</section>
+
+<section id="not-supported">
+  <h2>5. Was nicht angegeben werden kann</h2>
+  <p>
+    <strong>Schlüssel und Secrets können nicht in der URL angegeben werden.</strong>
+    URLs landen im Browserverlauf, in Lesezeichen, in Link-Vorschauen von Chats, in
+    Server-Zugriffsprotokollen usw. Geben Sie Schlüssel stattdessen direkt in der Ansicht ein.
+  </p>
+</section>
+
+<section id="privacy">
+  <h2>6. Sicherheit und Datenschutz</h2>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col"></th>
+          <th scope="col">Query <code>?</code></th>
+          <th scope="col">Fragment <code>#</code></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">An den Server gesendet (GitHub Pages)</th>
+          <td>Ja (kann in Zugriffsprotokollen erfasst werden)</td>
+          <td>Nein</td>
+        </tr>
+        <tr>
+          <th scope="row">Browserverlauf</th>
+          <td>Wird gespeichert</td>
+          <td>Wird gespeichert</td>
+        </tr>
+        <tr>
+          <th scope="row">Verarbeitung innerhalb der Seite</th>
+          <td colspan="2">Beide werden nur im Browser verarbeitet und nirgendwohin gesendet</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Wenn Sie Produktions-Tokens oder Payloads mit personenbezogenen Daten in eine URL einfügen,
+    verwenden Sie die <strong>Fragment-Form</strong>.
+  </p>
+</section>
+
+<section id="share">
+  <h2>7. Format der Freigabelinks</h2>
+  <p>„Freigabelink kopieren“ in der Ansicht erzeugt Links im folgenden Format.</p>
+  <ul>
+    <li>
+      Immer in der <strong>Fragment-Form</strong> (Query und Fragment der ursprünglichen URL werden
+      entfernt)
+    </li>
+    <li>Decoder: <code>#token=&lt;JWT&gt;</code></li>
+    <li>
+      Encoder: <code>#header=&lt;base64url&gt;&amp;payload=&lt;base64url&gt;</code> (das JSON wird
+      vor der base64url-Kodierung minimiert; <code>alg</code> entfällt, da es bereits im Header
+      enthalten ist)
+    </li>
+    <li>Schlüssel und Secrets sind niemals enthalten</li>
+  </ul>
+</section>
+
+<section id="examples">
+  <h2>8. Beispiele</h2>
+  <p>Klicken Sie auf einen Link, um das Tool mit dem jeweiligen Inhalt zu öffnen.</p>
+  <dl class="doc__examples">
+    <dt>Payload als JSON</dt>
+    <dd>
+      <a href="./?payload=%7B%22sub%22%3A%22user1%22%2C%22role%22%3A%22admin%22%7D"
+        ><code>?payload=%7B%22sub%22%3A%22user1%22%2C%22role%22%3A%22admin%22%7D</code></a
+      >
+    </dd>
+
+    <dt>Algorithmus auf RS256 setzen (Schlüssel wird automatisch erzeugt)</dt>
+    <dd>
+      <a href="./?alg=RS256&amp;payload=%7B%22sub%22%3A%22user1%22%7D"
+        ><code>?alg=RS256&amp;payload=%7B%22sub%22%3A%22user1%22%7D</code></a
+      >
+    </dd>
+
+    <dt>Header und Payload als base64url</dt>
+    <dd>
+      <a
+        href="./?header=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&amp;payload=eyJzdWIiOiIxMjMiLCJuYW1lIjoi5bGx55SwIn0"
+        ><code
+          >?header=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&amp;payload=eyJzdWIiOiIxMjMiLCJuYW1lIjoi5bGx55SwIn0</code
+        ></a
+      >
+    </dd>
+
+    <dt>Verwendung des Fragments (wird nicht an den Server gesendet)</dt>
+    <dd>
+      <a href="./#payload=%7B%22sub%22%3A%22user1%22%2C%22exp%22%3A1893456000%7D"
+        ><code>#payload=%7B%22sub%22%3A%22user1%22%2C%22exp%22%3A1893456000%7D</code></a
+      >
+    </dd>
+
+    <dt>Encoder-Ansicht öffnen (Werte unverändert)</dt>
+    <dd>
+      <a href="./#tab=encoder"><code>#tab=encoder</code></a>
+    </dd>
+
+    <dt>Ein JWT in den Decoder einsetzen</dt>
+    <dd>
+      <a
+        href="./#token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30"
+        ><code
+          >#token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30</code
+        ></a
+      >
+    </dd>
+  </dl>
+  <p>Eine URL in JavaScript erstellen:</p>
+  <pre class="doc__code">
+const url = new URL('https://k7a-tomohiro.github.io/jwt/');
+url.hash = new URLSearchParams({
+  alg: 'ES256',
+  payload: JSON.stringify({ sub: 'user1', exp: 1893456000 }),
+}).toString();</pre>
+</section>
+
+<section id="compat">
+  <h2>9. Kompatibilität</h2>
+  <p>
+    Bestehende Parameternamen und Werteformate werden weder geändert noch entfernt. Neue Funktionen
+    werden als neue Parameter hinzugefügt. Jeder von Ihnen erstellte Link öffnet sich daher auch
+    künftig mit demselben Inhalt.
+  </p>
+</section>

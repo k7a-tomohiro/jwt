@@ -91,7 +91,7 @@ describe.each(asymmetric)('%s', (alg) => {
     expect(await verifySignature(token, await importVerificationKey(publicKeyPem, alg), alg)).toBe(
       true,
     );
-    // 秘密鍵を検証欄に入れても公開鍵成分で検証できる
+    // A private key in the verification field still verifies via its public components
     expect(await verifySignature(token, await importVerificationKey(privateKeyPem, alg), alg)).toBe(
       true,
     );
@@ -105,7 +105,7 @@ describe.each(asymmetric)('%s', (alg) => {
     expect(await verifySignature(token, await importVerificationKey(jwksText, alg), alg)).toBe(
       true,
     );
-    // JWK の秘密鍵でも署名できる
+    // Signing also works with a private JWK
     const token2 = await signToken(
       { alg },
       { sub: 'b' },

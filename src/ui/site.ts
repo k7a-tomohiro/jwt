@@ -1,5 +1,5 @@
 /**
- * 全ページ共通の初期化: 保存済みの言語・テーマの適用、ヘッダーの設定メニュー、HTML の翻訳。
+ * Shared initialization for all pages: apply saved language/theme, header settings menu, HTML translation.
  */
 import { DEFAULT_LOCALE, findLocale, LOCALES, locale, onLocaleChange, setLocale } from '../i18n';
 import { translateDom } from '../i18n/dom';
@@ -20,7 +20,7 @@ export function initSite(): void {
 
   const localeSelect = document.querySelector<HTMLSelectElement>('[data-setting="locale"]');
   if (localeSelect) {
-    // 言語メニューは LOCALES から作るので、言語を追加すると自動で選択肢が増える
+    // The language menu is built from LOCALES, so adding a language adds an option automatically
     localeSelect.replaceChildren(
       ...LOCALES.map((l) => {
         const option = document.createElement('option');
@@ -37,7 +37,7 @@ export function initSite(): void {
     });
   }
 
-  // テーマはラジオボタン（システム / ライト / ダーク）で選ぶ
+  // Theme is chosen with radio buttons (system / light / dark)
   for (const radio of document.querySelectorAll<HTMLInputElement>('input[data-setting="theme"]')) {
     radio.checked = radio.value === theme;
     radio.addEventListener('change', () => {

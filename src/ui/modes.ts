@@ -1,7 +1,7 @@
 /**
- * デコーダ / エンコーダの画面切り替え。
- * メインメニューのリンク（href="./#tab=..."）から切り替える。ツール画面内では URL を書き換えずに切り替え、
- * 他のページや新しいタブから開いた場合は URL の tab パラメータで画面が決まる。
+ * Switching between the decoder and encoder views.
+ * Driven by main menu links (href="./#tab=..."). Within the tool page it switches without rewriting the URL;
+ * when opened from another page or a new tab, the URL tab parameter selects the view.
  */
 import type { Mode } from '../lib/url-state';
 import { qs } from './dom';
@@ -27,7 +27,7 @@ export function initModes(root: ParentNode = document): Modes {
 
   for (const link of links) {
     link.addEventListener('click', (e) => {
-      // 修飾キー付き・中クリックは「新しいタブで開く」などブラウザ標準の動作に任せる
+      // Leave modifier-key and middle clicks to the browser default (e.g. open in new tab)
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       select(link.dataset.mode as Mode);

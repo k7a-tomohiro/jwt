@@ -1,6 +1,6 @@
 /**
- * サイトのページ一覧（ビルド対象）。vite.config.ts とテストの両方から参照する。
- * ページを追加したらここに登録する。
+ * Site page list (build inputs). Used by both vite.config.ts and the tests.
+ * Register new pages here.
  */
 export const PAGES = {
   main: 'index.html',
@@ -8,5 +8,5 @@ export const PAGES = {
   urlSpec: 'url-spec.html',
 } as const;
 
-/** 言語別のドキュメント本文を置くディレクトリ（src/content/<page>/<locale>.html） */
+/** Directory holding per-locale documentation content (src/content/<page>/<locale>.html) */
 export const CONTENT_DIR = 'src/content';

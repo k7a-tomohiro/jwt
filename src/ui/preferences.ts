@@ -1,7 +1,7 @@
 /**
- * ユーザー設定（言語・テーマ）の保存。
- * キー名は public/init.js（描画前に設定を適用する小さなスクリプト）と一致させること
- * （tests/i18n.test.ts で確認している）。
+ * Persistence of user preferences (language, theme).
+ * Key names must match public/init.js (a small script that applies preferences before rendering)
+ * (checked by tests/i18n.test.ts).
  */
 export const STORAGE_KEYS = {
   locale: 'jwt-debugger:locale',
@@ -19,7 +19,7 @@ export function load(key: keyof typeof STORAGE_KEYS): string | null {
   try {
     return localStorage.getItem(STORAGE_KEYS[key]);
   } catch {
-    return null; // ストレージが使えない環境（プライベートモード等）
+    return null; // Storage unavailable (e.g. private mode)
   }
 }
 
@@ -27,11 +27,11 @@ export function save(key: keyof typeof STORAGE_KEYS, value: string): void {
   try {
     localStorage.setItem(STORAGE_KEYS[key], value);
   } catch {
-    // 保存できなくても動作は続ける
+    // Keep working even if saving fails
   }
 }
 
-/** system は OS の設定に従う（data-theme を外す） */
+/** system follows the OS setting (removes data-theme) */
 export function applyTheme(theme: Theme): void {
   if (theme === 'system') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;

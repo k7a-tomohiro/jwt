@@ -1,24 +1,24 @@
 /**
- * 日時の表示用フォーマット。DOM に依存しないので単体テストできる。
- * timeZone / locale を省略するとブラウザのタイムゾーンと英語を使う（テストでは明示的に指定する）。
+ * Date/time display formatting. DOM-independent, so it can be unit tested.
+ * If timeZone / locale are omitted, the browser time zone and English are used (tests set them explicitly).
  */
 
 export interface FormatOptions {
   timeZone?: string;
-  /** BCP 47 の言語タグ（例: "ja"） */
+  /** BCP 47 language tag (e.g. "ja") */
   locale?: string;
 }
 
 export interface NumericDateText {
-  /** 例: "2026/12/25 20:24:59" */
+  /** e.g. "2026/12/25 20:24:59" */
   local: string;
-  /** 例: "UTC+09:00" */
+  /** e.g. "UTC+09:00" */
   offset: string;
-  /** 例: "Asia/Tokyo" */
+  /** e.g. "Asia/Tokyo" */
   timeZone: string;
-  /** 例: "2026/12/25 11:24:59" */
+  /** e.g. "2026/12/25 11:24:59" */
   utc: string;
-  /** 例: "2026-12-25T11:24:59.000Z" */
+  /** e.g. "2026-12-25T11:24:59.000Z" */
   iso: string;
 }
 
@@ -35,7 +35,7 @@ function dateTimeFormatter(timeZone: string, locale: string): Intl.DateTimeForma
   });
 }
 
-/** "GMT+09:00" / "GMT" 形式のオフセットを "UTC+09:00" / "UTC+00:00" にする */
+/** Converts "GMT+09:00" / "GMT" style offsets to "UTC+09:00" / "UTC+00:00" */
 function utcOffset(date: Date, timeZone: string): string {
   const part = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' })
     .formatToParts(date)
@@ -49,8 +49,8 @@ export function browserTimeZone(): string {
 }
 
 /**
- * NumericDate（1970-01-01T00:00:00Z からの秒数）を、指定タイムゾーンと UTC の両方の表記にする。
- * Date で表せない範囲の値なら null を返す。
+ * Formats a NumericDate (seconds since 1970-01-01T00:00:00Z) in both the given time zone and UTC.
+ * Returns null if the value is outside the range a Date can represent.
  */
 export function formatNumericDate(
   seconds: number,

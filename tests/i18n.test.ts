@@ -1,6 +1,6 @@
 /**
- * 多言語対応のチェック。辞書の訳し漏れは型で検出できるので、ここでは型で見えない部分を確認する:
- * HTML / TS から参照しているキーの存在、ドキュメント本文の有無、描画前スクリプトとの整合性。
+ * i18n checks. Missing translations in dictionaries are caught by types, so this covers what types cannot:
+ * keys referenced from HTML / TS exist, documentation content exists, and the pre-render script is consistent.
  */
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LOCALE, LOCALES, lookup, type Messages } from '../src/i18n';
@@ -21,7 +21,7 @@ const contentFiles = Object.keys(
   import.meta.glob('../src/content/*/*.html', { query: '?raw', eager: true }),
 );
 
-/** HTML の data-i18n / data-i18n-attr と、TS 内の 'data-i18n' 用キーを集める */
+/** Collects data-i18n / data-i18n-attr keys from HTML and 'data-i18n' keys in TS */
 function referencedKeys(): string[] {
   const keys = new Set<string>();
   for (const html of Object.values(pages)) {
@@ -38,7 +38,7 @@ function referencedKeys(): string[] {
   return [...keys].sort();
 }
 
-/** 辞書内の文字列をすべて列挙する（空文字の検出用） */
+/** Lists all strings in a dictionary (to detect empty strings) */
 function strings(value: unknown, path = ''): [string, string][] {
   if (typeof value === 'string') return [[path, value]];
   if (typeof value !== 'object' || value === null) return [];

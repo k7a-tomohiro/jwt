@@ -1,24 +1,38 @@
-# デプロイ（GitHub Pages）
+<!-- markdownlint-disable MD013 -->
 
-公開先: <https://k7a-tomohiro.github.io/jwt/>
+# Deployment (GitHub Pages)
 
-## 初回設定
+Live site: <https://k7a-tomohiro.github.io/jwt/>
 
-リポジトリの **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にする。
+## One-time setup
 
-## デプロイの流れ
+In the repository, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**.
 
-- `main` への push で [deploy.yml](../.github/workflows/deploy.yml) が `npm run check` → `npm run build` を実行し、
-  `dist/` を GitHub Pages にデプロイする
-- Actions タブから手動実行（`workflow_dispatch`）もできる
-- `main` 以外のブランチと PR では [ci.yml](../.github/workflows/ci.yml) が同じチェックとビルドのみ実行する（デプロイしない）
+## How deployment works
 
-## ホスティングパスについて
+- A push to `main` runs [release.yml](../.github/workflows/release.yml), which runs
+  `npm run check` and `npm run build`, then deploys `dist/` to GitHub Pages.
+- It can also be run manually from the Actions tab (`workflow_dispatch`), e.g. to redeploy after a
+  failed run.
+- On other branches and on pull requests, [ci.yml](../.github/workflows/ci.yml) runs the same
+  checks and build only (no deployment).
 
-`vite.config.ts` で `base: './'` としているため、ビルド結果は配置パスに依存しない。
-独自ドメインやリポジトリ名の変更でも設定変更は不要。
+Because every merge to `main` is deployed immediately, `main` must always be releasable.
+
+## Rolling back
+
+If a deployment breaks the site, revert the offending commit on `main`
+(`git revert <sha>` and push, or use the "Revert" button on the merged PR). The revert is deployed
+like any other push. Alternatively, re-run an earlier successful "Release" workflow
+run from the Actions tab.
+
+## Hosting path
+
+`vite.config.ts` sets `base: './'`, so the build output does not depend on where it is hosted.
+No configuration change is needed for a custom domain or a renamed repository.
 
 ## CSP
 
-本番ビルドでは `vite.config.ts` のプラグインが CSP（`connect-src 'none'` など）を HTML に埋め込む。
-外部リソースを追加する場合は CSP を見直すこと（詳細は [ARCHITECTURE.md](ARCHITECTURE.md#セキュリティ上のルール)）。
+Production builds have a CSP (including `connect-src 'none'`) embedded into the HTML by a plugin
+in `vite.config.ts`. Review the CSP if you ever add an external resource (see
+[ARCHITECTURE.md](ARCHITECTURE.md#security-rules)).

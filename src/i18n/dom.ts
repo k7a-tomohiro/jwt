@@ -1,8 +1,8 @@
 /**
- * HTML 側の翻訳。次の属性を持つ要素を現在の言語で書き換える。
+ * HTML translation. Rewrites elements with these attributes in the current locale:
  *   data-i18n="key"                         … textContent
- *   data-i18n-attr="placeholder:key;aria-label:key" … 属性
- *   data-locale="ja"                        … その言語のときだけ表示（ドキュメント本文）
+ *   data-i18n-attr="placeholder:key;aria-label:key" … attributes
+ *   data-locale="ja"                        … shown only in that locale (doc bodies)
  */
 import { DEFAULT_LOCALE, locale, lookup, m } from './index';
 
@@ -20,7 +20,7 @@ export function translateDom(root: ParentNode = document): void {
     }
   }
 
-  // ドキュメント本文: 現在の言語の本文がなければ既定言語を表示する
+  // Doc bodies: fall back to the default locale if the current one has no body
   const blocks = [...root.querySelectorAll<HTMLElement>('[data-locale]')];
   const available = new Set(blocks.map((b) => b.dataset.locale));
   const shown = available.has(locale().code) ? locale().code : DEFAULT_LOCALE;

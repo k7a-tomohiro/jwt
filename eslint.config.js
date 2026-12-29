@@ -9,11 +9,11 @@ export default tseslint.config(
   {
     languageOptions: { globals: { ...globals.browser } },
     rules: {
-      // 未信頼データ（トークン）を扱うため innerHTML 系は禁止し、textContent で描画する
+      // We handle untrusted data (tokens), so innerHTML and friends are banned; render with textContent
       'no-restricted-properties': [
         'error',
-        { property: 'innerHTML', message: 'XSS 防止のため textContent / DOM API を使ってください' },
-        { property: 'outerHTML', message: 'XSS 防止のため textContent / DOM API を使ってください' },
+        { property: 'innerHTML', message: 'Use textContent / DOM APIs to prevent XSS' },
+        { property: 'outerHTML', message: 'Use textContent / DOM APIs to prevent XSS' },
       ],
     },
   },

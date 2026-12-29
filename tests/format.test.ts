@@ -19,7 +19,7 @@ describe('formatNumericDate', () => {
     expect(formatNumericDate(T, { timeZone: 'America/New_York', locale: 'ja' })?.offset).toBe(
       'UTC-05:00',
     );
-    // 2026-07-01T00:00:00Z（夏時間）
+    // 2026-07-01T00:00:00Z (daylight saving time)
     expect(
       formatNumericDate(1782864000, { timeZone: 'America/New_York', locale: 'ja' })?.offset,
     ).toBe('UTC-04:00');

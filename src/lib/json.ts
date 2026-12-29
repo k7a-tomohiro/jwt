@@ -5,8 +5,8 @@ export function isJsonObject(value: unknown): value is JsonObject {
 }
 
 /**
- * 失敗時の message は JSON.parse の例外メッセージ（ブラウザの言語）。
- * code が 'not-object' のときは UI 側で翻訳した文言を表示する。
+ * On failure, message is the JSON.parse error message (in the browser's language).
+ * When code is 'not-object', the UI shows a translated message instead.
  */
 export type ParseResult<T> =
   { ok: true; value: T } | { ok: false; message: string; code?: 'not-object' };
@@ -42,8 +42,8 @@ const TOKEN_PATTERN =
   /("(?:\\u[0-9a-fA-F]{4}|\\[^u]|[^\\"])*")(\s*:)?|\b(true|false)\b|\b(null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
 
 /**
- * 整形済み JSON 文字列を、シンタックスハイライト用のトークン列に分解する。
- * 連結すると元の文字列と完全に一致する。
+ * Splits a formatted JSON string into tokens for syntax highlighting.
+ * Concatenating the tokens yields exactly the original string.
  */
 export function tokenizeJson(text: string): JsonToken[] {
   const tokens: JsonToken[] = [];

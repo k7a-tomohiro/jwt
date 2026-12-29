@@ -1,129 +1,149 @@
-# アーキテクチャと保守ガイド
+<!-- markdownlint-disable MD013 -->
 
-## 技術選定
+# Architecture and Maintenance Guide
 
-| 項目   | 採用                                  | 理由                                                              |
-| ------ | ------------------------------------- | ----------------------------------------------------------------- |
-| ビルド | Vite                                  | 静的ファイルを出力するだけでよく、設定が少ない                    |
-| 言語   | TypeScript (strict)                   | トークンや鍵の型の取り違えをコンパイル時に防ぐ                    |
-| UI     | フレームワークなし（DOM API）         | 画面が 2 つと小さく、依存更新の負担を最小にするため               |
-| 暗号   | [jose](https://github.com/panva/jose) | WebCrypto ベースで依存ゼロ、JWS 全アルゴリズムと PEM/JWK に対応   |
-| テスト | Vitest                                | Vite と設定を共有でき、Node の WebCrypto で暗号処理まで検証できる |
+This document explains how the code is organized, the rules that keep it safe, and step-by-step
+recipes for the most common changes. For setup and commands, see [DEVELOPMENT.md](DEVELOPMENT.md).
 
-ランタイム依存は `jose` のみです。
+## Technology choices
 
-## レイヤー構成
+| Area     | Choice                                | Reason                                                                         |
+| -------- | ------------------------------------- | ------------------------------------------------------------------------------ |
+| Build    | Vite                                  | Only static files are produced, so minimal configuration is needed             |
+| Language | TypeScript (strict)                   | Catches mix-ups between token and key types at compile time                    |
+| UI       | No framework (plain DOM API)          | Only two screens; keeps the dependency-update burden as small as possible      |
+| Crypto   | [jose](https://github.com/panva/jose) | WebCrypto-based, zero dependencies, supports every JWS algorithm and PEM/JWK   |
+| Tests    | Vitest                                | Shares Vite's configuration; Node's WebCrypto lets tests cover real crypto ops |
 
-```
+`jose` is the only runtime dependency.
+
+## Layers
+
+```txt
 main.ts ──▶ ui/*  ──▶ lib/*  ──▶ jose
 ```
 
-- **lib/** は DOM に触れない。入力を受け取り値を返すか、**エラーコード**付きの例外を投げる
-  （`JwtDecodeError`, `KeyError`）。文言は持たない。
-- **ui/** はエラーコードを `ui/messages.ts` で日本語に変換して表示する。
-- 依存は一方向（ui → lib）。lib から ui を import しない。
+- **lib/** never touches the DOM. Functions take input and return values, or throw exceptions that
+  carry an **error code** (`JwtDecodeError`, `KeyError`). lib/ contains no user-facing text.
+- **ui/** turns error codes into text in the current language via `ui/messages.ts` and renders it.
+- Dependencies point one way (ui → lib). Never import ui/ from lib/.
 
-## 多言語対応とテーマ
+## Internationalization and themes
 
-- 既定の言語は英語。選んだ言語とテーマ（システム / ライト / ダーク）は localStorage に保存する（`src/ui/preferences.ts`）
-- `public/init.js` が描画前に保存済みのテーマと言語を `<html>` に適用し、ちらつきを防ぐ。
-  CSP でインラインスクリプトを禁止しているため別ファイルにしている。保存キーは `preferences.ts` と一致させる（テストで確認）
-- 色は `src/styles/main.css` で `light-dark(ライト, ダーク)` として 1 か所に定義し、`data-theme` で `color-scheme` を切り替える
-- ドキュメント本文は `build/localized-content.ts`（Vite プラグイン）が `<!-- @content name -->` の位置に
-  全言語分を埋め込み、実行時に `src/i18n/dom.ts` が表示する言語を選ぶ。本文がない言語は英語を表示する
+- The default language is English. The selected language and theme (system / light / dark) are
+  stored in localStorage (`src/ui/preferences.ts`).
+- `public/init.js` applies the saved theme and language to `<html>` before first paint to avoid a
+  flash. It is a separate file because the CSP forbids inline scripts. Its storage keys must match
+  `preferences.ts` (a test checks this).
+- Colors are defined once in `src/styles/main.css` as `light-dark(light, dark)`; `data-theme`
+  switches `color-scheme`.
+- Documentation page bodies are embedded for every language by `build/localized-content.ts` (a
+  Vite plugin) at each `<!-- @content name -->` placeholder. At runtime `src/i18n/dom.ts` selects
+  which one to show. If a language has no body, the English one is shown.
 
-## セキュリティ上のルール
+## Security rules
 
-- 未信頼データ（トークン・JSON）は必ず `textContent` / `h()` ヘルパーで描画する。
-  `innerHTML` は ESLint で禁止している。
-- 外部通信をしない。本番ビルドには `vite.config.ts` のプラグインが CSP（`connect-src 'none'`）を埋め込む。
-  外部リソースを追加する場合は CSP を見直すこと。
-- URL には鍵やシークレットを含めない（読み込みも生成もしない）。共有リンクはサーバーに送られないフラグメント形式で生成する。
-  URL パラメータの仕様は README を参照し、変更時は `src/lib/url-state.ts` と `tests/url-state.test.ts` を更新する。
+- Always render untrusted data (tokens, JSON) with `textContent` or the `h()` helper.
+  `innerHTML` / `outerHTML` are forbidden by ESLint.
+- The site makes no network requests. A plugin in `vite.config.ts` embeds a CSP with
+  `connect-src 'none'` into production builds. Review the CSP if you ever add an external resource.
+- Keys and secrets are never read from or written to the URL. Share links use the URL fragment,
+  which is not sent to servers. The URL parameter specification is `url-spec.html`
+  (body in `src/content/url-spec/`); when changing it, update `src/lib/url-state.ts` and
+  `tests/url-state.test.ts`.
 
-## よくある変更
+## Common changes
 
-### 言語を追加する
+### Add a language
 
-UI の文言は `src/i18n/locales/<code>.ts`、ドキュメントページの本文は `src/content/<page>/<code>.html` にある。
+UI strings live in `src/i18n/locales/<code>.ts`; documentation page bodies live in
+`src/content/<page>/<code>.html`.
 
-1. `src/i18n/locales/en.ts` をコピーして `<code>.ts` を作り、`export const xx: Messages = {...}` として値を翻訳する。
-   訳し漏れ・余分なキーは型チェックでエラーになる
-2. `src/i18n/index.ts` の `LOCALES` に 1 行追加する（言語メニューは自動で増える）
-3. `src/content/jwt-spec/<code>.html` と `src/content/url-spec/<code>.html` を追加する。
-   HTML の構造・`href`・`<code>` はそのままにして文章だけ訳す
-4. `npm run check` を実行する。`tests/i18n.test.ts` が HTML から参照しているキーの不足・本文ファイルの不足を、
-   `tests/jwt-spec.test.ts` / `tests/url-spec.test.ts` が本文の表やリンクの欠落を言語ごとに検出する
+1. Copy `src/i18n/locales/en.ts` to `<code>.ts`, export it as `export const xx: Messages = {...}`,
+   and translate the values. Missing or extra keys are type errors.
+2. Add one line to `LOCALES` in `src/i18n/index.ts` (the language menu updates automatically).
+3. Add `src/content/jwt-spec/<code>.html` and `src/content/url-spec/<code>.html`. Keep the HTML
+   structure, `href`s, and `<code>` contents unchanged; translate only the prose.
+4. Run `npm run check`. `tests/i18n.test.ts` detects keys referenced from HTML that are missing
+   and missing body files; `tests/jwt-spec.test.ts` / `tests/url-spec.test.ts` detect missing
+   tables or links in each language.
 
-### 文言を追加・変更する
+### Add or change UI text
 
-1. `src/i18n/locales/en.ts` にキーを追加する（他の言語は型エラーになるので同じキーを追加する）
-2. HTML の静的な文言は `data-i18n="キー"`（テキスト）/ `data-i18n-attr="属性:キー;..."`（属性）で参照する。
-   HTML に書いた英語は JS が動かない場合の表示用で、実行時に辞書の値で上書きされる
-3. TS からは `m().decoder.verifyValid` のように参照する。言語切り替え時に作り直す必要がある表示は
-   `onLocaleChange` で再描画する
+1. Add the key to `src/i18n/locales/en.ts`. Every other locale then fails type checking until it
+   gets the same key.
+2. In HTML, reference static text with `data-i18n="key"` (text content) or
+   `data-i18n-attr="attribute:key;..."` (attributes). The English text written in the HTML is a
+   fallback for when JavaScript does not run; it is replaced with the dictionary value at runtime.
+3. In TypeScript, reference strings as `m().decoder.verifyValid`. Anything that must be rebuilt when
+   the language changes should re-render in an `onLocaleChange` handler.
 
-### アルゴリズムを追加する
+### Add an algorithm
 
-1. `src/lib/algorithms.ts` の `ALGORITHMS` と `familyOf` を更新。
-   ブラウザによって WebCrypto の対応が分かれるものは `isAlgorithmAvailable` で確認対象にする
-2. `index.html` のエンコーダ用 `<select>` と `url-spec.html` のアルゴリズム一覧に追加
-   （一覧への記載漏れは `tests/url-spec.test.ts` が検出する）
-3. `tests/jws.test.ts` は `ALGORITHMS` から自動でテストケースを作るので、そのまま実行して確認
+1. Update `ALGORITHMS` and `familyOf` in `src/lib/algorithms.ts`. If WebCrypto support varies by
+   browser, include the algorithm in the `isAlgorithmAvailable` check.
+2. Add it to the encoder's `<select>` in `index.html` and to the algorithm list in the URL spec
+   page body (`src/content/url-spec/*.html`). `tests/url-spec.test.ts` detects omissions.
+3. `tests/jws.test.ts` generates test cases from `ALGORITHMS`, so simply run the tests.
 
-### 仕様上の警告を追加する
+### Add a specification warning
 
-仕様違反は処理を止めず「警告」として表示する方針（JSON の構文エラーなど、続行できないものだけエラー）。
+Spec violations never stop processing; they are shown as **warnings**. Only problems that make it
+impossible to continue (such as invalid JSON syntax) are errors.
 
-1. `src/lib/lint.ts` の `SpecWarning` にコードを追加し、`lintHeader` / `lintPayload` などで検出する。
-   根拠は `rfc(番号, '節')` で付ける（RFC 以外の仕様は `{ label, url }` を直接指定）
-2. `src/ui/messages.ts` の `specWarningMessage` に文言を追加（switch が網羅されていないと型エラーになる）
-3. `tests/lint.test.ts` にケースを追加
+1. Add a code to `SpecWarning` in `src/lib/lint.ts` and detect it in `lintHeader`, `lintPayload`,
+   etc. Attach the source with `rfc(number, 'section')` (for non-RFC specs, pass `{ label, url }`).
+2. Add text to `specWarningMessage` in `src/ui/messages.ts` (a non-exhaustive switch is a type
+   error).
+3. Add cases to `tests/lint.test.ts`.
 
-### URL パラメータを変更する
+### Change URL parameters
 
-URL パラメータは公開仕様（`url-spec.html`）なので、既存の名前と形式は変えずに追加だけ行う。
+URL parameters are a public specification (`url-spec.html`). Never rename or change the format of
+existing parameters; only add new ones.
 
-1. `src/lib/url-state.ts` の `URL_PARAMS` と `parseUrlState` を更新
-2. `url-spec.html` のパラメータ表・例を更新
-3. `tests/url-spec.test.ts` が、表への記載漏れと、例のリンクを実装で読み込めるかを検証する
+1. Update `URL_PARAMS` and `parseUrlState` in `src/lib/url-state.ts`.
+2. Update the parameter table and examples in `src/content/url-spec/*.html`.
+3. `tests/url-spec.test.ts` verifies that every parameter is documented and that the example links
+   can be parsed by the implementation.
 
-### ページを追加する
+### Add a page
 
-1. ルートに HTML を置き、`vite.config.ts` の `build.rollupOptions.input` に登録する
-2. 全ページの `<nav class="main-menu">`（メインメニュー）に項目を追加する。自ページの項目には `aria-current="page"` を付ける。
-   ヘッダー直後の `<div class="site-notice">`（プライバシーの表示）も入れる
-3. 登録漏れ・メニューの不一致は `tests/pages.test.ts` が検出する。CSP は全ページに自動で埋め込まれる
+1. Put the HTML file in the repository root and register it in `PAGES` in `site.config.ts`
+   (used as the Vite build input and by the tests).
+2. Add an item to the `<nav class="main-menu">` on every page; the current page's item gets
+   `aria-current="page"`. Also include the `<div class="site-notice">` (privacy notice) right after
+   the header.
+3. `tests/pages.test.ts` detects unregistered pages and inconsistent menus. The CSP is embedded
+   into every page automatically.
 
-### 解説ページ（jwt-spec.html）を更新する
+### Update the JWT specification guide (jwt-spec.html)
 
-アルゴリズム・登録済みクレーム・ヘッダーパラメータの記載漏れと、クレームの RFC 節番号が
-警告（`src/lib/lint.ts` の `REGISTERED_CLAIM_SECTIONS`）と一致しているかは `tests/jwt-spec.test.ts` が検出する。
+`tests/jwt-spec.test.ts` detects missing algorithms, registered claims, and header parameters, and
+checks that claim RFC section numbers match the warnings (`REGISTERED_CLAIM_SECTIONS` in
+`src/lib/lint.ts`).
 
-### クレームの説明を追加する
+### Add a claim description
 
-`src/ui/messages.ts` の `claimDescriptions` / `headerDescriptions` に追記する。
+Add it to `claimDescriptions` / `headerDescriptions` in `src/ui/messages.ts`.
 
-### 多言語化する
+### Change colors or appearance
 
-「言語を追加する」を参照。
+Edit the CSS variables (light / dark) at the top of `src/styles/main.css`. Token segment colors are
+`--c-header`, `--c-payload`, and `--c-signature`.
 
-### 色・見た目を変える
+## Known limitations
 
-`src/styles/main.css` 冒頭の CSS 変数（ライト / ダーク）を変更する。
-セグメントの色は `--c-header` / `--c-payload` / `--c-signature`。
+- JWE (encrypted JWTs) is not supported.
+- ES256K (secp256k1) and Ed448 are not supported: no browser's WebCrypto implements them and jose
+  does not handle them. Adding them would require a pure-JS implementation such as
+  `@noble/curves`.
+- Ed25519 and ML-DSA depend on browser support (the UI says so when unavailable).
+- PKCS#1 (`BEGIN RSA PUBLIC KEY`, etc.) and SEC1 (`BEGIN EC PRIVATE KEY`) PEM formats are not
+  supported. The UI explains how to convert them with openssl.
+- JSON is parsed once for display, so integers larger than 2^53 lose precision in the view.
 
-## 既知の制約
+## Dependency updates
 
-- JWE（暗号化 JWT）には未対応
-- ES256K（secp256k1）と Ed448 は未対応。どのブラウザの WebCrypto も対応しておらず、jose も扱わないため。
-  追加する場合は `@noble/curves` などの純 JS 実装が必要
-- Ed25519 / ML-DSA はブラウザの対応状況に依存する（未対応なら画面に表示）
-- PKCS#1 形式（`BEGIN RSA PUBLIC KEY` 等）や SEC1 形式（`BEGIN EC PRIVATE KEY`）の PEM は非対応。
-  画面上に openssl での変換方法を案内している
-- 表示用に JSON を一度パースするため、2^53 を超える整数は精度が落ちて表示される
-
-## 依存の更新
-
-Dependabot が週次で PR を作成する。CI（lint・型チェック・テスト・ビルド）が通れば基本的にマージしてよい。
-`jose` のメジャー更新時は `src/lib/keys.ts` と `src/lib/jws.ts` の API 変更を確認する。
+See [MAINTENANCE.md](MAINTENANCE.md#dependency-updates). On a major update of `jose`, check
+`src/lib/keys.ts` and `src/lib/jws.ts` for API changes.

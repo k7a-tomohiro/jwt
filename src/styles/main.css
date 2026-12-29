@@ -1,9 +1,9 @@
-/* デザイントークン → レイアウト → コンポーネント の順に記述する */
+/* Ordered as: design tokens, then layout, then components */
 
 :root {
   /*
-   * 色は light-dark(ライト, ダーク) で 1 か所に定義する。
-   * どちらが使われるかは color-scheme で決まる: 既定は OS の設定、data-theme（src/ui/preferences.ts）で固定できる。
+   * Colors are defined once with light-dark(light, dark).
+   * color-scheme decides which applies: the OS setting by default, or fixed via data-theme (src/ui/preferences.ts).
    */
   color-scheme: light dark;
 
@@ -44,7 +44,7 @@
   color-scheme: dark;
 }
 
-/* 保存済みの言語の翻訳が適用されるまで本文を隠す（public/init.js が付け、src/ui/site.ts が外す） */
+/* Hide the body until the saved language is applied (set by public/init.js, removed by src/ui/site.ts) */
 .i18n-pending body {
   visibility: hidden;
 }
@@ -80,7 +80,7 @@ a {
   display: none !important;
 }
 
-/* ---------- レイアウト ---------- */
+/* ---------- Layout ---------- */
 
 .container {
   max-width: 1280px;
@@ -102,7 +102,7 @@ a {
   font-weight: 700;
 }
 
-/* ロゴ本体は public/logo.svg。色は currentColor と --c-* 変数を継承する */
+/* The logo lives in public/logo.svg. It inherits currentColor and the --c-* variables */
 .logo {
   flex-shrink: 0;
 }
@@ -135,7 +135,7 @@ main.container {
   font-size: 0.85rem;
 }
 
-/* ---------- ヘッダー上段: ロゴと設定（言語・テーマ） ---------- */
+/* ---------- Header top row: logo and settings (language, theme) ---------- */
 
 .site-header__bar {
   display: flex;
@@ -175,7 +175,7 @@ main.container {
   outline-offset: 1px;
 }
 
-/* 明暗の切り替え: アイコン 3 つのセグメント */
+/* Theme switcher: three-icon segmented control */
 .theme-switch {
   display: inline-flex;
   padding: 2px;
@@ -217,7 +217,7 @@ main.container {
   outline-offset: 1px;
 }
 
-/* ---------- ヘッダー下段: メインメニュー（タブ風） ---------- */
+/* ---------- Header bottom row: main menu (tabs) ---------- */
 
 .main-menu {
   border-top: 1px solid var(--border);
@@ -297,7 +297,7 @@ main.container {
   }
 }
 
-/* ---------- プライバシーの表示 ---------- */
+/* ---------- Privacy notice ---------- */
 
 .site-notice {
   border-bottom: 1px solid var(--border);
@@ -311,7 +311,7 @@ main.container {
   padding-block: 8px;
 }
 
-/* ---------- カード ---------- */
+/* ---------- Cards ---------- */
 
 .card {
   display: grid;
@@ -363,7 +363,7 @@ main.container {
   gap: 6px;
 }
 
-/* ---------- フォーム ---------- */
+/* ---------- Forms ---------- */
 
 .button {
   padding: 5px 12px;
@@ -461,7 +461,7 @@ textarea.input {
   gap: 10px;
 }
 
-/* ---------- トークン表示（色分け） ---------- */
+/* ---------- Token display (color-coded) ---------- */
 
 .token {
   font-family: var(--font-mono);
@@ -490,8 +490,8 @@ textarea.input {
 }
 
 /*
- * textarea の文字を透明にし、同じ位置に色付きの backdrop を重ねる。
- * フォント・余白・折り返し設定は backdrop と textarea で完全に一致させること。
+ * The textarea text is transparent, with a colored backdrop overlaid at the same position.
+ * Font, padding, and wrapping must match exactly between the backdrop and the textarea.
  */
 .token-editor {
   position: relative;
@@ -551,7 +551,7 @@ textarea.input {
   background: var(--bg);
 }
 
-/* ---------- JSON 表示 ---------- */
+/* ---------- JSON display ---------- */
 
 .json {
   margin: 0;
@@ -583,7 +583,7 @@ textarea.input {
   color: var(--json-literal);
 }
 
-/* ---------- クレーム表 ---------- */
+/* ---------- Claims table ---------- */
 
 .claims-details summary {
   color: var(--muted);
@@ -635,7 +635,7 @@ textarea.input {
   white-space: nowrap;
 }
 
-/* 言語に依存しない区切り（括弧の全角・半角の違いを避ける） */
+/* Language-neutral separator (avoids full-width vs half-width parenthesis differences) */
 .claims__relative::before {
   content: ' · ';
 }
@@ -652,7 +652,7 @@ textarea.input {
   color: var(--muted);
 }
 
-/* ---------- バッジ・ステータス ---------- */
+/* ---------- Badges and status ---------- */
 
 .badge:not(:empty) {
   padding: 2px 8px;
@@ -697,7 +697,7 @@ textarea.input {
   content: '✗ ';
 }
 
-/* ---------- 仕様上の警告 ---------- */
+/* ---------- Spec warnings ---------- */
 
 .warnings {
   display: grid;

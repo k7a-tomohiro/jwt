@@ -1,6 +1,6 @@
-// 描画前に保存済みの言語・テーマを適用し、読み込み時のちらつきを防ぐ。
-// CSP でインラインスクリプトを禁止しているため、別ファイルとして <head> で同期的に読み込む。
-// キー名は src/ui/preferences.ts の STORAGE_KEYS と一致させること。
+// Applies the saved language and theme before rendering to avoid a flash on load.
+// The CSP forbids inline scripts, so this is a separate file loaded synchronously in <head>.
+// Key names must match STORAGE_KEYS in src/ui/preferences.ts.
 (function () {
   var root = document.documentElement;
   try {
@@ -8,14 +8,14 @@
     if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
     var locale = localStorage.getItem('jwt-debugger:locale');
     if (locale && locale !== 'en') {
-      // 翻訳が適用されるまで本文を隠す（src/ui/site.ts が解除する）
+      // Hide the body until translations are applied (src/ui/site.ts reveals it)
       root.classList.add('i18n-pending');
-      // スクリプトが失敗しても画面が消えたままにならないようにする
+      // Make sure the page does not stay hidden if the script fails
       setTimeout(function () {
         root.classList.remove('i18n-pending');
       }, 1500);
     }
   } catch {
-    // ストレージが使えない環境では既定値のまま
+    // Keep defaults if storage is unavailable
   }
 })();

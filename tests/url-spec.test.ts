@@ -1,5 +1,5 @@
 /**
- * URL パラメータ仕様ページの本文（src/content/url-spec/<言語>.html）と実装の食い違いを検出する。
+ * Detects mismatches between the URL parameter spec page content (src/content/url-spec/<locale>.html) and the implementation.
  */
 import { describe, expect, it } from 'vitest';
 import { LOCALES } from '../src/i18n';

@@ -1,6 +1,6 @@
 /**
- * JWT の仕様ページの本文（src/content/jwt-spec/<言語>.html）と実装の食い違いを検出する。
- * 言語ごとにテストするので、翻訳で表やリンクが欠けた場合も検出できる。
+ * Detects mismatches between the JWT spec page content (src/content/jwt-spec/<locale>.html) and the implementation.
+ * Runs per locale, so tables or links missing from a translation are also caught.
  */
 import { describe, expect, it } from 'vitest';
 import { LOCALES } from '../src/i18n';

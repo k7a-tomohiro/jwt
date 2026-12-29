@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <!--
-    注意: XML のコメント内には連続したハイフン 2 つを書けない（ファイル全体が読めなくなる）。
-    ヘッダー用のロゴ。ページ側から <svg><use href="./logo.svg#logo"/></svg> で参照する。
-    波かっこは currentColor、点はトークン色の CSS 変数（c-header など）で塗るので、サイトの明暗切り替えに追従する。
-    （変数が無い環境向けにライト配色をフォールバックとして指定）
+    Note: XML comments must not contain two consecutive hyphens (the whole file would fail to parse).
+    Header logo. Pages reference it with <svg><use href="./logo.svg#logo"/></svg>.
+    Braces use currentColor and dots use the token color CSS variables (c-header, etc.), so it follows the site theme.
+    (Light colors are set as fallbacks for when the variables are missing.)
   -->
   <symbol id="logo" viewBox="0 0 64 64">
     <g fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">

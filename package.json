@@ -4,6 +4,14 @@
   "private": true,
   "description": "Browser-only JWT decoder, encoder, and signature verifier",
   "homepage": "https://k7a-tomohiro.github.io/jwt/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/k7a-tomohiro/jwt.git"
+  },
+  "bugs": {
+    "url": "https://github.com/k7a-tomohiro/jwt/issues"
+  },
+  "license": "Apache-2.0",
   "type": "module",
   "engines": {
     "node": ">=22"

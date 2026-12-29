@@ -1,4 +1,4 @@
-/** 最小限の DOM ヘルパー。未信頼データは必ず textContent 経由で描画する。 */
+/** Minimal DOM helpers. Untrusted data is always rendered via textContent. */
 
 export function qs<T extends Element = HTMLElement>(root: ParentNode, selector: string): T {
   const el = root.querySelector<T>(selector);
@@ -27,14 +27,14 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 
 export type StatusKind = 'idle' | 'ok' | 'warn' | 'error';
 
-/** data-status 属性でスタイルを切り替えるステータス表示。 */
+/** Status display styled via the data-status attribute. */
 export function setStatus(el: HTMLElement, kind: StatusKind, message: string): void {
   el.dataset.status = kind;
   el.textContent = message;
   el.hidden = message === '';
 }
 
-/** 非同期処理の競合を防ぐ。最後に開始した処理の結果だけを反映する。 */
+/** Prevents async races: only the result of the most recently started task is applied. */
 export function latestOnly() {
   let seq = 0;
   return () => {

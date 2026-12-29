@@ -1,16 +1,16 @@
 /**
- * URL からの初期状態の読み込み / 共有 URL の組み立て。
+ * Reading initial state from the URL / building share URLs.
  *
- * - デコーダ: token
- * - エンコーダ: header, payload（JSON 文字列 または その base64url）, alg
- * - 表示する画面: tab（decoder / encoder）
+ * - Decoder: token
+ * - Encoder: header, payload (JSON string or its base64url), alg
+ * - Active view: tab (decoder / encoder)
  *
- * クエリ (?a=b) とフラグメント (#a=b) のどちらでも指定でき、両方にあればフラグメントを優先する。
- * 共有リンクはサーバーに送信されないフラグメントで生成する。
- * 鍵・シークレットは URL に含めない（履歴やサーバーログに残るため）。
+ * Parameters may be given in the query (?a=b) or fragment (#a=b); the fragment wins if both are present.
+ * Share links use the fragment, which is never sent to the server.
+ * Keys and secrets are never put in the URL (they would remain in history and server logs).
  *
- * 利用者向けの仕様は url-spec.html。パラメータを変更したらページも更新すること
- * （tests/url-spec.test.ts が記載漏れを検出する）。
+ * The user-facing spec is url-spec.html. Update that page when changing parameters
+ * (tests/url-spec.test.ts detects missing entries).
  */
 import { decodeToString, encodeString } from './base64url';
 
@@ -30,11 +30,11 @@ export function isMode(value: unknown): value is Mode {
 export interface UrlState {
   token?: string;
   encoder?: EncoderUrlState;
-  /** 明示的に指定された画面。省略時は token / encoder の有無で決める */
+  /** Explicitly requested view. If omitted, it is chosen based on token / encoder presence */
   tab?: Mode;
 }
 
-/** URL パラメータ名。公開仕様なので、既存の名前は変更・削除しないこと。 */
+/** URL parameter names. These are a public spec: do not rename or remove existing ones. */
 export const URL_PARAMS = {
   token: 'token',
   header: 'header',
@@ -45,7 +45,7 @@ export const URL_PARAMS = {
 
 const BASE64URL_ONLY = /^[A-Za-z0-9_-]+$/;
 
-/** JSON 文字列はそのまま、base64url なら復号した文字列を返す。復号できなければ元の値を返す。 */
+/** Returns a JSON string as is, or decodes base64url. Returns the original value if decoding fails. */
 export function decodeJsonParam(value: string): string {
   if (!BASE64URL_ONLY.test(value)) return value;
   try {
@@ -77,7 +77,7 @@ export function parseUrlState(search: string, hash: string): UrlState {
   return state;
 }
 
-/** 現在の URL のクエリ・フラグメントを置き換えて共有用 URL を作る。 */
+/** Builds a share URL by replacing the query and fragment of the current URL. */
 function withFragment(baseUrl: string, params: Record<string, string>): string {
   const url = new URL(baseUrl);
   url.search = '';
@@ -96,7 +96,7 @@ export function buildEncoderShareUrl(baseUrl: string, header: string, payload: s
   });
 }
 
-/** JSON として正しければ空白を除いて短くする（不正ならそのまま） */
+/** Minifies valid JSON by removing whitespace (invalid JSON is left as is) */
 function compactJson(text: string): string {
   try {
     return JSON.stringify(JSON.parse(text));

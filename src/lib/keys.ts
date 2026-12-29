@@ -1,4 +1,4 @@
-/** 鍵素材（HMAC シークレット / PEM / JWK / JWKS）の読み込みとサンプル鍵生成。 */
+/** Loading key material (HMAC secret / PEM / JWK / JWKS) and generating sample keys. */
 import {
   createLocalJWKSet,
   exportJWK,
@@ -26,7 +26,7 @@ export class KeyError extends Error {
   constructor(
     readonly code: KeyErrorCode,
     readonly detail?: string,
-    /** code が 'base64' のときの詳細な理由 */
+    /** Detailed reason when code is 'base64' */
     readonly base64Error?: Base64Error,
   ) {
     super(detail ? `${code}: ${detail}` : code);
@@ -36,7 +36,7 @@ export class KeyError extends Error {
 export type VerificationKey = CryptoKey | Uint8Array | CompactVerifyGetKey;
 export type SigningKey = CryptoKey | Uint8Array;
 
-// ML-DSA（kty: "AKP"）の秘密鍵は "priv" に入る
+// ML-DSA (kty: "AKP") private keys are stored in "priv"
 const PRIVATE_JWK_MEMBERS = ['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth', 'k', 'priv'] as const;
 
 function hasPrivateMember(jwk: Record<string, unknown>): boolean {
@@ -60,7 +60,7 @@ function pemLabel(text: string): string | undefined {
   return /-----BEGIN ([A-Z0-9 ]+)-----/.exec(text)?.[1];
 }
 
-/** 署名に使える秘密鍵らしいか（PEM の秘密鍵、または "d" を持つ JWK）。形式の正しさまでは見ない */
+/** Whether this looks like a signing private key (PEM private key, or JWK with "d"). Does not validate the format */
 export function isPrivateKeyText(text: string): boolean {
   const input = text.trim();
   const label = pemLabel(input);
@@ -94,8 +94,8 @@ function parseJson(text: string): unknown {
 }
 
 /**
- * 検証用の鍵を読み込む。公開鍵 PEM (SPKI) / X.509 証明書 / 秘密鍵 PEM (PKCS#8) / JWK / JWKS に対応。
- * 秘密鍵が渡された場合は公開鍵成分のみを取り出して使う。
+ * Loads a verification key. Supports public key PEM (SPKI) / X.509 certificate / private key PEM (PKCS#8) / JWK / JWKS.
+ * If a private key is given, only its public components are used.
  */
 export async function importVerificationKey(
   text: string,
@@ -136,7 +136,7 @@ export async function importVerificationKey(
   throw new KeyError('unknown-format');
 }
 
-/** 署名用の秘密鍵を読み込む。秘密鍵 PEM (PKCS#8) / 秘密鍵 JWK に対応。 */
+/** Loads a signing private key. Supports private key PEM (PKCS#8) / private JWK. */
 export async function importSigningKey(text: string, alg: Algorithm): Promise<SigningKey> {
   const input = text.trim();
   if (!input) throw new KeyError('empty');
@@ -161,7 +161,7 @@ export interface PemKeyPair {
   privateKeyPem: string;
 }
 
-/** 動作確認用の鍵ペアをブラウザ内で生成する。 */
+/** Generates a key pair in the browser for trying things out. */
 export async function generateSampleKeyPair(
   alg: Exclude<Algorithm, `HS${string}`>,
 ): Promise<PemKeyPair> {

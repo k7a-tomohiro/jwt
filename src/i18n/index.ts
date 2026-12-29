@@ -1,23 +1,29 @@
 /**
- * 多言語対応の入口。
+ * Entry point for internationalization.
  *
- * 言語を追加する手順:
- *   1. locales/en.ts をコピーして locales/<code>.ts を作り、値を翻訳する（型が訳し漏れを検出する）
- *   2. 下の LOCALES に 1 行追加する
- *   3. src/content/<page>/<code>.html（ドキュメントページの本文）を追加する
- *   （tests/i18n.test.ts が HTML 側のキーや本文の不足を検出する）
+ * To add a language:
+ *   1. Copy locales/en.ts to locales/<code>.ts and translate the values (types catch missing keys)
+ *   2. Add one line to LOCALES below
+ *   3. Add src/content/<page>/<code>.html (documentation page bodies)
+ *   (tests/i18n.test.ts detects missing HTML keys and page bodies)
  */
 import { en, type Messages } from './locales/en';
+import { de } from './locales/de';
 import { es } from './locales/es';
+import { fr } from './locales/fr';
+import { it } from './locales/it';
 import { ja } from './locales/ja';
+import { ko } from './locales/ko';
+import { pt } from './locales/pt';
+import { ru } from './locales/ru';
 import { zh } from './locales/zh';
 
 export interface LocaleDefinition {
-  /** 保存値・本文ファイル名に使うコード */
+  /** Code used for stored preferences and content file names */
   code: string;
-  /** 言語メニューに表示する名前（その言語自身での表記） */
+  /** Name shown in the language menu (in the language itself) */
   name: string;
-  /** <html lang> と Intl に渡す BCP 47 タグ */
+  /** BCP 47 tag passed to <html lang> and Intl */
   tag: string;
   messages: Messages;
 }
@@ -27,6 +33,12 @@ export const LOCALES: readonly LocaleDefinition[] = [
   { code: 'ja', name: '日本語', tag: 'ja', messages: ja },
   { code: 'zh', name: '中文（简体）', tag: 'zh-CN', messages: zh },
   { code: 'es', name: 'Español', tag: 'es', messages: es },
+  { code: 'fr', name: 'Français', tag: 'fr', messages: fr },
+  { code: 'de', name: 'Deutsch', tag: 'de', messages: de },
+  { code: 'pt', name: 'Português (Brasil)', tag: 'pt-BR', messages: pt },
+  { code: 'it', name: 'Italiano', tag: 'it', messages: it },
+  { code: 'ru', name: 'Русский', tag: 'ru', messages: ru },
+  { code: 'ko', name: '한국어', tag: 'ko', messages: ko },
 ];
 
 export const DEFAULT_LOCALE = 'en';
@@ -40,17 +52,17 @@ export function findLocale(code: string | null | undefined): LocaleDefinition | 
 let current: LocaleDefinition = findLocale(DEFAULT_LOCALE)!;
 const listeners = new Set<() => void>();
 
-/** 現在の言語 */
+/** Current locale */
 export function locale(): LocaleDefinition {
   return current;
 }
 
-/** 現在の言語の辞書 */
+/** Messages for the current locale */
 export function m(): Messages {
   return current.messages;
 }
 
-/** 言語を切り替える。登録済みのリスナー（画面の再描画など）を呼ぶ */
+/** Switches the locale and calls registered listeners (e.g. view re-rendering) */
 export function setLocale(code: string): void {
   const next = findLocale(code);
   if (!next || next === current) return;
@@ -63,7 +75,7 @@ export function onLocaleChange(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** "site.menu.decoder" のようなキーで辞書の文字列を引く。文字列でなければ undefined */
+/** Looks up a message by a key like "site.menu.decoder". Returns undefined if not a string */
 export function lookup(messages: Messages, key: string): string | undefined {
   let value: unknown = messages;
   for (const part of key.split('.')) {

@@ -1,4 +1,4 @@
-/** サポートする JWS アルゴリズムの定義。追加する場合はここと tests/ を更新する。 */
+/** Supported JWS algorithms. When adding one, update this file and tests/. */
 
 export const ALGORITHMS = [
   'HS256',
@@ -15,7 +15,7 @@ export const ALGORITHMS = [
   'ES512',
   'EdDSA',
   'Ed25519',
-  // ML-DSA（FIPS 204 の耐量子署名）。ブラウザによって未対応のため isAlgorithmAvailable で確認する
+  // ML-DSA (FIPS 204 post-quantum signatures). Not supported by every browser; check with isAlgorithmAvailable
   'ML-DSA-44',
   'ML-DSA-65',
   'ML-DSA-87',
@@ -38,9 +38,9 @@ export function familyOf(alg: Algorithm): AlgorithmFamily {
 }
 
 /**
- * 実行環境（ブラウザ）の WebCrypto が対応しているかを返す。
- * HMAC / RSA / ECDSA はすべての主要ブラウザが対応しているので確認しない。
- * Ed25519 と ML-DSA は対応状況がブラウザによって違うため、実際に鍵生成を試して確認する。
+ * Returns whether the runtime's (browser's) WebCrypto supports the algorithm.
+ * HMAC / RSA / ECDSA are supported by all major browsers, so they are not checked.
+ * Ed25519 and ML-DSA support varies by browser, so it is checked by actually generating a key.
  */
 export function isAlgorithmAvailable(alg: Algorithm): Promise<boolean> {
   const family = familyOf(alg);

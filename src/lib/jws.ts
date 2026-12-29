@@ -1,11 +1,11 @@
-/** JWS の署名・検証。jose (WebCrypto) の薄いラッパー。 */
+/** JWS signing and verification. A thin wrapper around jose (WebCrypto). */
 import { CompactSign, compactVerify, errors, FlattenedSign } from 'jose';
 import type { Algorithm } from './algorithms';
 import type { JsonObject } from './json';
 import type { SigningKey, VerificationKey } from './keys';
 
 /**
- * 署名を検証する。署名不一致なら false、鍵とアルゴリズムの不整合などは例外を投げる。
+ * Verifies the signature. Returns false on mismatch; throws on errors such as a key/algorithm mismatch.
  */
 export async function verifySignature(
   token: string,
@@ -22,9 +22,9 @@ export async function verifySignature(
 }
 
 /**
- * 署名付きトークンを生成する。
- * ヘッダーに alg がない場合（RFC 7515 §4.1.1 違反）でも、引数の alg で署名する。
- * その際は alg を非保護ヘッダーで渡し、出力するヘッダーは入力のまま（alg なし）にする。
+ * Creates a signed token.
+ * Signs with the given alg even if the header has no alg (violating RFC 7515 §4.1.1).
+ * In that case alg is passed in the unprotected header, and the output header is kept as is (without alg).
  */
 export async function signToken(
   header: JsonObject,

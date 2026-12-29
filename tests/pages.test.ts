@@ -1,5 +1,5 @@
 /**
- * サイトのページ構成のチェック。ページを追加したときの登録漏れ・リンク漏れを検出する。
+ * Site page structure checks. Detects missing registrations or links when a page is added.
  */
 import { describe, expect, it } from 'vitest';
 import { MODES } from '../src/lib/url-state';
@@ -13,10 +13,10 @@ const pages = import.meta.glob<string>('../*.html', {
 const fileNames = Object.keys(pages).map((path) => path.replace('../', ''));
 const docPages = fileNames.filter((f) => f !== 'index.html');
 
-/** メインメニューの全リンク: ツールの各画面 + ドキュメントページ */
+/** All main menu links: each tool view + documentation pages */
 const menuHrefs = [...MODES.map((mode) => `./#tab=${mode}`), ...docPages.map((f) => `./${f}`)];
 
-/** 各ページで「現在地」として強調するリンク。ツールは初期表示のデコーダ */
+/** Link highlighted as "current" on each page. For the tool, the default decoder view */
 const currentHref = (file: string) => (file === 'index.html' ? './#tab=decoder' : `./${file}`);
 
 function menuOf(html: string): string {
@@ -68,7 +68,7 @@ const svgs = import.meta.glob<string>('../public/*.svg', {
 
 describe('svg assets', () => {
   it.each(Object.entries(svgs))('%s is well-formed XML', (_path, svg) => {
-    // コメント内の "--" は XML として不正で、ファイル全体が描画されなくなる
+    // "--" inside a comment is invalid XML and prevents the whole file from rendering
     for (const [, body] of svg.matchAll(/<!--([\s\S]*?)-->/g)) {
       expect(body).not.toContain('--');
     }

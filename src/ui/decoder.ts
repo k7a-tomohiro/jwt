@@ -1,4 +1,4 @@
-/** デコーダ画面: JWT を貼り付けて内容表示・署名検証を行う。 */
+/** Decoder view: paste a JWT to inspect its contents and verify its signature. */
 import { isAlgorithmAvailable, isSupportedAlgorithm } from '../lib/algorithms';
 import { currentTimeSeconds } from '../lib/claims';
 import { prettyJson } from '../lib/json';
@@ -19,10 +19,10 @@ export interface Decoder {
 }
 
 export interface EditRequest {
-  /** デコードしたヘッダー / ペイロード（JSON 文字列。ペイロードが JSON でなければ元の文字列） */
+  /** Decoded header / payload (JSON strings; the raw string if the payload is not JSON) */
   header: string;
   payload: string;
-  /** エンコーダで署名に使える鍵素材だけを含む */
+  /** Contains only key material the encoder can use for signing */
   material: Partial<KeyMaterial>;
 }
 
@@ -66,7 +66,7 @@ export function createDecoder(root: HTMLElement, options: DecoderOptions): Decod
   }
 
   function update(): void {
-    // 末尾の改行を描画するためにスペースを足す（textarea と高さを揃える）
+    // Append a space so a trailing newline is rendered (keeps the height in sync with the textarea)
     renderToken(backdrop, tokenInput.value + ' ');
     let decoded: DecodedJwt;
     try {
@@ -156,7 +156,7 @@ export function createDecoder(root: HTMLElement, options: DecoderOptions): Decod
   }
 
   tokenInput.addEventListener('input', update);
-  // 言語を切り替えたら、ステータス・警告・クレームの説明を作り直す
+  // Rebuild the status, warnings, and claim descriptions when the language changes
   onLocaleChange(update);
   tokenInput.addEventListener('scroll', () => {
     backdrop.scrollTop = tokenInput.scrollTop;
@@ -168,8 +168,8 @@ export function createDecoder(root: HTMLElement, options: DecoderOptions): Decod
     );
   });
   /**
-   * エンコーダに渡す鍵素材。シークレットは空でなければ渡す。
-   * 検証欄の鍵は秘密鍵のときだけ渡す（公開鍵では署名できないため）。
+   * Key material to hand over to the encoder. A secret is passed if it is not empty.
+   * A verification key is passed only if it is a private key (public keys cannot sign).
    */
   function materialForEncoder(): Partial<KeyMaterial> {
     const { secret, secretBase64, keyText } = keyPanel.verifierMaterial();

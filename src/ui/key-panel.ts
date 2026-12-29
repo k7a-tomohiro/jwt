@@ -1,6 +1,6 @@
 /**
- * 鍵入力パネル。アルゴリズムに応じて HMAC シークレット入力と PEM/JWK 入力を切り替える。
- * デコーダ（検証）とエンコーダ（署名）で共通利用する。
+ * Key input panel. Switches between HMAC secret input and PEM/JWK input depending on the algorithm.
+ * Shared by the decoder (verification) and the encoder (signing).
  */
 import { familyOf, isAlgorithmAvailable, type Algorithm } from '../lib/algorithms';
 import {
@@ -29,10 +29,10 @@ export interface KeyMaterial {
 
 export interface KeyPanel {
   element: HTMLElement;
-  /** null はアルゴリズム未対応 / none（鍵入力を隠す） */
+  /** null means an unsupported algorithm or none (key input is hidden) */
   setAlgorithm(alg: Algorithm | null): void;
   setMaterial(material: Partial<KeyMaterial>): void;
-  /** デコーダで検証するための鍵素材（署名モードでは生成した公開鍵を返す） */
+  /** Key material for verification in the decoder (in sign mode, returns the generated public key) */
   verifierMaterial(): KeyMaterial;
   verificationKey(): Promise<VerificationKey>;
   signingKey(): Promise<SigningKey>;
@@ -40,13 +40,13 @@ export interface KeyPanel {
 
 let panelCount = 0;
 
-// PEM の書式例なので翻訳しない
+// PEM format example, so not translated
 const PUBLIC_KEY_PLACEHOLDER = '-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----';
 const PRIVATE_KEY_PLACEHOLDER = '-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----';
 
 export function createKeyPanel(mode: KeyPanelMode, onChange: () => void): KeyPanel {
   let alg: Algorithm | null = null;
-  /** サンプル生成した鍵のアルゴリズム。ユーザーが鍵を編集したら undefined に戻す */
+  /** Algorithm of the generated sample key. Reset to undefined when the user edits the key */
   let generatedFor: Algorithm | undefined;
 
   const secretInput = h('input', {
@@ -54,7 +54,7 @@ export function createKeyPanel(mode: KeyPanelMode, onChange: () => void): KeyPan
     attrs: { type: 'text', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off' },
   });
   const base64Checkbox = h('input', { attrs: { type: 'checkbox' } });
-  // base64 として解釈した結果 / エラーを入力欄の直下に出す
+  // Show the base64-decoded result / error right below the input
   const secretStatus = h('p', {
     className: 'status',
     attrs: { id: `secret-status-${++panelCount}`, 'aria-live': 'polite' },
@@ -149,7 +149,7 @@ export function createKeyPanel(mode: KeyPanelMode, onChange: () => void): KeyPan
   }
 
   async function generate(target: Algorithm): Promise<void> {
-    // 未対応ブラウザでは生成できない（エラー表示は呼び出し側の画面が行う）
+    // Generation fails on unsupported browsers (the calling view shows the error)
     if (familyOf(target) === 'hmac' || !(await isAlgorithmAvailable(target))) return;
     generateButton.disabled = true;
     generateButton.textContent = m().keyPanel.generating;
@@ -184,7 +184,7 @@ export function createKeyPanel(mode: KeyPanelMode, onChange: () => void): KeyPan
     if (alg) void generate(alg);
   });
 
-  // 文言は data-i18n で翻訳する。動的な表示（復号結果など）は言語の切り替え時に作り直す
+  // Static text is translated via data-i18n. Dynamic output (e.g. decoded results) is rebuilt on language change
   translateDom(element);
   onLocaleChange(updateSecretHint);
   refresh();
@@ -195,7 +195,7 @@ export function createKeyPanel(mode: KeyPanelMode, onChange: () => void): KeyPan
       if (next === alg) return;
       alg = next;
       refresh();
-      // 署名モードでは、未入力またはサンプル鍵のままなら新しいアルゴリズム用の鍵を自動生成する
+      // In sign mode, auto-generate a key for the new algorithm if the key is empty or still the sample key
       const needsKey = keyInput.value.trim() === '' || generatedFor !== undefined;
       if (
         mode === 'sign' &&

@@ -10,7 +10,7 @@
       data-i18n-attr="content:docs.jwtSpecDescription"
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <!-- 保存済みの言語・テーマを描画前に適用する（同期読み込み） -->
+    <!-- Apply the saved language and theme before rendering (loaded synchronously) -->
     <script src="/init.js"></script>
     <link rel="stylesheet" href="/src/styles/main.css" />
     <link rel="stylesheet" href="/src/styles/doc.css" />
@@ -119,7 +119,7 @@
     </div>
 
     <main class="container doc">
-      <!-- 本文は src/content/jwt-spec/<言語>.html（build/localized-content.ts がビルド時に埋め込む） -->
+      <!-- Body comes from src/content/jwt-spec/<locale>.html (embedded at build time by build/localized-content.ts) -->
       <!-- @content jwt-spec -->
     </main>
 

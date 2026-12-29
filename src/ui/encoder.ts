@@ -1,4 +1,4 @@
-/** エンコーダ画面: ヘッダー・ペイロード・鍵から JWT を生成する。 */
+/** Encoder view: builds a JWT from a header, payload, and key. */
 import { isAlgorithmAvailable, isSupportedAlgorithm } from '../lib/algorithms';
 import { currentTimeSeconds, nowInSeconds } from '../lib/claims';
 import { parseJson, parseJsonObject, prettyJson, type JsonObject } from '../lib/json';
@@ -20,10 +20,10 @@ export interface EncoderResult {
 }
 
 export interface Encoder {
-  /** 初回の生成が完了したら解決する */
+  /** Resolves once the initial generation has completed */
   ready: Promise<void>;
   current(): EncoderResult;
-  /** URL などから指定された内容で入力欄を置き換え、生成し直す */
+  /** Replaces the inputs with the given content (e.g. from the URL) and regenerates */
   load(state: EncoderUrlState, material?: Partial<KeyMaterial>): Promise<void>;
 }
 
@@ -37,7 +37,7 @@ function defaultPayload(): JsonObject {
   return { sub: '1234567890', name: 'Taro Yamada', admin: true, iat: nowInSeconds() };
 }
 
-/** JSON のパースエラーの詳細。「オブジェクトでない」は翻訳し、構文エラーはブラウザのメッセージをそのまま使う */
+/** JSON parse error details. "Not an object" is translated; syntax errors use the browser message as is */
 function parseErrorDetail(result: { message: string; code?: 'not-object' }): string {
   return result.code === 'not-object' ? m().common.notJsonObject : result.message;
 }
@@ -68,7 +68,7 @@ export function createEncoder(root: HTMLElement, options: EncoderOptions): Encod
     copyButton.disabled = openButton.disabled = value === '';
   }
 
-  /** ペイロード JSON の一部を書き換える（ボタン操作用） */
+  /** Updates part of the payload JSON (used by buttons) */
   function patchPayload(patch: JsonObject): void {
     const parsed = parseJsonObject(payloadInput.value);
     if (!parsed.ok) return;
@@ -110,7 +110,7 @@ export function createEncoder(root: HTMLElement, options: EncoderOptions): Encod
     ) {
       algSelect.value = headerAlg;
     }
-    // ヘッダーに alg がない場合は警告のみとし、選択中のアルゴリズムで署名する
+    // If the header has no alg, only warn and sign with the selected algorithm
     const alg = headerAlg === undefined ? algSelect.value : headerAlg;
     const note =
       headerAlg === undefined && algSelect.value !== 'none'
@@ -162,7 +162,7 @@ export function createEncoder(root: HTMLElement, options: EncoderOptions): Encod
   const current = (): EncoderResult => ({ token, material: keyPanel.verifierMaterial() });
   openButton.addEventListener('click', () => options.onOpenInDecoder(current()));
 
-  // このブラウザで使えないアルゴリズムは選択肢に注記する
+  // Annotate options for algorithms this browser does not support
   function labelUnavailableAlgorithms(): void {
     for (const option of algSelect.options) {
       const value = option.value;
@@ -187,7 +187,7 @@ export function createEncoder(root: HTMLElement, options: EncoderOptions): Encod
     void copyWithFeedback(shareButton, url);
   });
 
-  /** JSON として正しければ整形し、不正ならそのまま入力欄に出す（エラーは update で表示） */
+  /** Pretty-print if valid JSON, otherwise show it as is (update reports the error) */
   const formatIfJson = (value: string): string => {
     const parsed = parseJson(value);
     return parsed.ok ? prettyJson(parsed.value) : value;

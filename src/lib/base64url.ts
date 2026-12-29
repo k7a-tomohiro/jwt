@@ -1,4 +1,4 @@
-/** RFC 4648 §5 の base64url エンコード / デコード（パディングなし）。 */
+/** base64url encoding / decoding per RFC 4648 §5 (without padding). */
 
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]*$/;
 
@@ -39,7 +39,7 @@ export class Base64Error extends Error {
   override name = 'Base64Error';
   constructor(
     readonly reason: Base64ErrorReason,
-    /** invalid-char のときの問題の文字 */
+    /** The offending character when the code is invalid-char */
     readonly char?: string,
   ) {
     super(char === undefined ? reason : `${reason}: ${char}`);
@@ -48,18 +48,18 @@ export class Base64Error extends Error {
 
 export interface DecodedBase64 {
   bytes: Uint8Array;
-  /** + / を含めば base64、- _ を含めば base64url（どちらも含まなければ base64） */
+  /** base64 if it contains + or /, base64url if it contains - or _ (base64 if neither) */
   variant: 'base64' | 'base64url';
 }
 
 const BASE64_VALUE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
 /**
- * ユーザーが入力した base64 / base64url 文字列を厳密に復号する（RFC 4648）。
- * - 前後の空白と、行の折り返し（改行）は無視する。途中の空白やタブはエラー
- * - 通常の base64 (+ /) と base64url (- _) の文字の混在はエラー
- * - パディング (=) は省略可。付ける場合は末尾のみ・全体が 4 の倍数になる数だけ
- * - 末尾の文字の未使用ビットが 0 でない（正規形でない）ものはエラー（RFC 4648 §3.5）
+ * Strictly decodes a user-supplied base64 / base64url string (RFC 4648).
+ * - Leading/trailing whitespace and line breaks are ignored. Inner spaces or tabs are errors
+ * - Mixing standard base64 (+ /) and base64url (- _) characters is an error
+ * - Padding (=) is optional. If present, it must be at the end and make the length a multiple of 4
+ * - Non-zero unused bits in the last character (non-canonical) are an error (RFC 4648 §3.5)
  */
 export function decodeBase64Strict(input: string): DecodedBase64 {
   const text = input.trim().replace(/\r?\n/g, '');

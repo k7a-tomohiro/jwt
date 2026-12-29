@@ -1,4 +1,4 @@
-/* ドキュメントページ（url-spec.html など）用のスタイル。main.css の変数を使う */
+/* Styles for documentation pages (url-spec.html, etc.). Uses variables from main.css */
 
 .site-title__link {
   color: inherit;
@@ -125,7 +125,7 @@
 }
 
 .doc__token {
-  /* HTML 整形で入る前後の改行・インデントを表示しない（.token は pre-wrap のため） */
+  /* Hide leading/trailing newlines and indentation from HTML formatting (.token is pre-wrap) */
   white-space: normal;
   margin: 12px 0;
   padding: 12px 16px;

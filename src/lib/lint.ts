@@ -1,13 +1,13 @@
 /**
- * 仕様上の警告チェック。処理は止めずに、警告の一覧（根拠となる仕様の参照付き）を返す。
- * 文言は持たず、表示は ui/messages.ts の specWarningMessage が担当する。
+ * Spec compliance warnings. Does not stop processing; returns a list of warnings (with spec references).
+ * Holds no message text; display is handled by specWarningMessage in ui/messages.ts.
  */
 import { familyOf, type Algorithm } from './algorithms';
 import { checkValidity, isNumericDate } from './claims';
 import { isJsonObject, type JsonObject } from './json';
 
 export interface SpecRef {
-  /** 表示用ラベル（例: "RFC 7519 §4.1.4"） */
+  /** Display label (e.g. "RFC 7519 §4.1.4") */
   label: string;
   url: string;
 }
@@ -39,7 +39,7 @@ export type SpecWarning =
     }
   | { code: 'hmac-key-short'; alg: Algorithm; bits: number; required: number; spec: SpecRef };
 
-/** RFC 7519 §4.1 登録済みクレームの節番号（jwt-spec.html の表とテストで突き合わせる） */
+/** Section numbers of RFC 7519 §4.1 registered claims (checked against the jwt-spec.html table in tests) */
 export const REGISTERED_CLAIM_SECTIONS = {
   iss: '4.1.1',
   sub: '4.1.2',
@@ -54,8 +54,8 @@ const NUMERIC_DATE_CLAIMS = ['exp', 'nbf', 'iat'] as const;
 const STRING_CLAIMS = ['iss', 'sub', 'jti'] as const;
 
 /**
- * @param options.signature デコードしたトークンの署名部（base64url）。
- *   "alg": "none" なのに署名が空でない場合の警告に使う（エンコーダでは省略）。
+ * @param options.signature Signature part of the decoded token (base64url).
+ *   Used to warn when "alg": "none" has a non-empty signature (omitted in the encoder).
  */
 export function lintHeader(
   header: JsonObject,
@@ -66,14 +66,14 @@ export function lintHeader(
   if (typeof alg !== 'string') return [{ code: 'alg-invalid', spec: rfc(7515, '4.1.1') }];
   if (alg === 'none') {
     const warnings: SpecWarning[] = [{ code: 'alg-none', spec: rfc(7518, '3.6') }];
-    // Unsecured JWS の署名は空のオクテット列でなければならない（RFC 7518 §3.6）
+    // An Unsecured JWS signature must be the empty octet sequence (RFC 7518 §3.6)
     if (options.signature) warnings.push({ code: 'none-with-signature', spec: rfc(7518, '3.6') });
     return warnings;
   }
   return [];
 }
 
-/** "cty": "JWT" はペイロードが入れ子の JWT であることを示す（RFC 7519 §5.2。大文字小文字は区別しない） */
+/** "cty": "JWT" indicates the payload is a nested JWT (RFC 7519 §5.2, case-insensitive) */
 export function isNestedJwt(header: JsonObject): boolean {
   return typeof header.cty === 'string' && header.cty.toUpperCase() === 'JWT';
 }
@@ -82,7 +82,7 @@ export function lintPayload(
   payload: unknown,
   options: { isJson: boolean; nowSeconds: number; nested?: boolean },
 ): SpecWarning[] {
-  // 入れ子の JWT（cty: JWT）のペイロードは JWT 文字列なので、クレームセットとしては検査しない
+  // A nested JWT (cty: JWT) payload is a JWT string, so it is not checked as a claim set
   if (options.nested) return [];
   if (!options.isJson) return [{ code: 'payload-not-json', spec: rfc(7519, '7.2') }];
   if (!isJsonObject(payload)) return [{ code: 'payload-not-object', spec: rfc(7519, '7.2') }];
@@ -121,7 +121,7 @@ export function lintPayload(
 
 const HASH_BITS: Partial<Record<Algorithm, number>> = { HS256: 256, HS384: 384, HS512: 512 };
 
-/** HMAC 鍵はハッシュ出力長以上でなければならない（RFC 7518 §3.2）。 */
+/** HMAC keys must be at least as long as the hash output (RFC 7518 §3.2). */
 export function lintHmacKey(alg: Algorithm, keyBytes: number): SpecWarning[] {
   const required = HASH_BITS[alg];
   if (familyOf(alg) !== 'hmac' || required === undefined) return [];

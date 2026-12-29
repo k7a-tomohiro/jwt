@@ -1,4 +1,4 @@
-/** トークン・JSON・クレーム表の描画。 */
+/** Rendering of tokens, JSON, and the claims table. */
 import { isTimeClaim, isNumericDate } from '../lib/claims';
 import { tokenizeJson, isJsonObject, type JsonObject } from '../lib/json';
 import { segmentizeToken } from '../lib/jwt';
@@ -57,7 +57,7 @@ function formatValue(name: string, value: unknown, nowSeconds: number): (Node | 
   return [h('code', { text: typeof value === 'string' ? value : JSON.stringify(value) })];
 }
 
-/** クレームの一覧表。descriptions にあるクレームには説明を付ける。 */
+/** Claims table. Claims listed in descriptions get a description. */
 export function renderClaimsTable(
   target: HTMLElement,
   data: JsonObject | unknown,
@@ -78,7 +78,7 @@ export function renderClaimsTable(
   target.replaceChildren(h('table', { className: 'claims' }, [h('tbody', {}, rows)]));
 }
 
-/** 仕様上の警告を、根拠となる RFC へのリンク付きで一覧表示する。警告がなければ非表示にする。 */
+/** Lists spec warnings with links to the relevant RFC. Hidden when there are no warnings. */
 export function renderWarnings(target: HTMLElement, warnings: SpecWarning[]): void {
   target.hidden = warnings.length === 0;
   target.replaceChildren(

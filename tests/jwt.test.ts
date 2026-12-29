@@ -8,7 +8,7 @@ import {
   segmentizeToken,
 } from '../src/lib/jwt';
 
-// jwt.io のサンプル（HS256, secret: "a-string-secret-at-least-256-bits-long"）
+// Sample from jwt.io (HS256, secret: "a-string-secret-at-least-256-bits-long")
 const SAMPLE =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30';
 

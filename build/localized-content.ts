@@ -1,10 +1,10 @@
 /**
- * ドキュメントページの言語別本文を埋め込む Vite プラグイン。
+ * Vite plugin that embeds per-locale content into documentation pages.
  *
- * HTML 中の `<!-- @content jwt-spec -->` を、src/content/jwt-spec/*.html の内容に置き換える。
- * 各本文は `<div data-locale="ja">` で囲み、既定言語 (en) 以外は hidden にする。
- * 表示する言語の切り替えは実行時に src/i18n/dom.ts が行う。
- * 言語を追加するときは、ファイルを置くだけでよい（このプラグインの変更は不要）。
+ * Replaces `<!-- @content jwt-spec -->` in HTML with the contents of src/content/jwt-spec/*.html.
+ * Each body is wrapped in `<div data-locale="ja">`; all but the default locale (en) are hidden.
+ * src/i18n/dom.ts switches the visible locale at runtime.
+ * To add a locale, just add the file (no changes to this plugin are needed).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,17 +15,17 @@ const PLACEHOLDER = /<!--\s*@content\s+([\w-]+)\s*-->/g;
 
 export function renderLocalizedContent(contentDir: string, name: string): string {
   const dir = path.join(contentDir, name);
-  if (!fs.existsSync(dir)) throw new Error(`[localized-content] ${dir} が見つかりません`);
+  if (!fs.existsSync(dir)) throw new Error(`[localized-content] ${dir} not found`);
   const files = fs
     .readdirSync(dir)
     .filter((f) => f.endsWith('.html'))
     .map((f) => f.slice(0, -'.html'.length))
-    // 既定言語を先頭に（JS が動かない環境でもその本文が表示される）
+    // Put the default locale first (its content shows even without JS)
     .sort(
       (a, b) => Number(b === DEFAULT_LOCALE) - Number(a === DEFAULT_LOCALE) || a.localeCompare(b),
     );
   if (!files.includes(DEFAULT_LOCALE)) {
-    throw new Error(`[localized-content] ${dir}/${DEFAULT_LOCALE}.html が必要です`);
+    throw new Error(`[localized-content] ${dir}/${DEFAULT_LOCALE}.html is required`);
   }
   return files
     .map((locale) => {
@@ -45,7 +45,7 @@ export function localizedContent(contentDir: string): Plugin {
       handler: (html) =>
         html.replace(PLACEHOLDER, (_, name: string) => renderLocalizedContent(absoluteDir, name)),
     },
-    // 開発サーバ: 本文を編集したらページを再読み込みする
+    // Dev server: reload the page when content is edited
     handleHotUpdate({ file, server }) {
       if (file.startsWith(absoluteDir)) server.ws.send({ type: 'full-reload' });
     },

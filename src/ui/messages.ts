@@ -1,6 +1,6 @@
 /**
- * lib/ 層が返すエラーコード・警告を、現在の言語の文言に変換するヘルパー。
- * 文言そのものは src/i18n/locales/*.ts にある。
+ * Helpers that turn error codes and warnings from the lib/ layer into text in the current language.
+ * The text itself lives in src/i18n/locales/*.ts.
  */
 import { m } from '../i18n';
 import type { Base64Error } from '../lib/base64url';
@@ -15,7 +15,7 @@ export function base64ErrorMessage(error: Base64Error): string {
     : common.withReason(reason, common.describeChar(error.char));
 }
 
-/** 鍵の読み込みエラーを表示用の文字列にする（デコーダ・エンコーダ・鍵パネルで共通） */
+/** Formats a key import error for display (shared by the decoder, encoder, and key panel) */
 export function keyErrorMessage(error: KeyError): string {
   const { keyErrors, common } = m();
   const base = keyErrors[error.code];
@@ -23,7 +23,7 @@ export function keyErrorMessage(error: KeyError): string {
   return error.detail ? common.withDetail(base, error.detail) : base;
 }
 
-/** 仕様上の警告の文言。根拠（RFC の節）は views.ts の renderWarnings がリンクとして付ける。 */
+/** Text for spec warnings. renderWarnings in views.ts adds the reference (RFC section) as a link. */
 export function specWarningMessage(warning: SpecWarning): string {
   const format = m().specWarnings[warning.code] as (w: SpecWarning) => string;
   return format(warning);

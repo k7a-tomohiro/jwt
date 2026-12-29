@@ -1,4 +1,4 @@
-/** JWT (JWS Compact Serialization) の分解・組み立て。暗号処理は jws.ts が担当する。 */
+/** Parsing and assembling JWTs (JWS Compact Serialization). Cryptography is handled by jws.ts. */
 import { decodeToBytes, decodeToString, encodeString } from './base64url';
 import { isJsonObject, type JsonObject } from './json';
 
@@ -20,11 +20,11 @@ export class JwtDecodeError extends Error {
 }
 
 export interface DecodedJwt {
-  /** 正規化済みトークン（空白・Bearer 接頭辞を除去） */
+  /** Normalized token (whitespace and Bearer prefix removed) */
   token: string;
   segments: { header: string; payload: string; signature: string };
   header: JsonObject;
-  /** JSON として解釈できればその値、できなければ文字列 */
+  /** The parsed value if valid JSON, otherwise the raw string */
   payload: unknown;
   payloadIsJson: boolean;
 }
@@ -71,8 +71,8 @@ export function decodeJwt(input: string): DecodedJwt {
     payload = JSON.parse(payloadText);
     payloadIsJson = true;
   } catch {
-    // JSON でなければ文字列のまま表示する（JWT としては不正なので lint が警告する。
-    // UTF-8 として読めないペイロードは上で payload-encoding エラーになる）
+    // If not JSON, show it as a string (invalid for a JWT, so lint warns about it.
+    // A payload that is not valid UTF-8 already fails above with payload-encoding)
   }
 
   try {
@@ -90,7 +90,7 @@ export function decodeJwt(input: string): DecodedJwt {
   };
 }
 
-/** alg: none 用の署名なしトークン（末尾ドット付き）を生成する。 */
+/** Creates an unsigned token for alg: none (with a trailing dot). */
 export function createUnsecuredToken(header: JsonObject, payload: unknown): string {
   return `${encodeString(JSON.stringify(header))}.${encodeString(JSON.stringify(payload))}.`;
 }
@@ -102,8 +102,8 @@ export interface TokenSegment {
 }
 
 /**
- * 入力文字列をそのまま（空白も含めて）色分け用に分割する。
- * 連結すると元の文字列と一致するので、textarea のオーバーレイ表示に使える。
+ * Splits the input string as is (including whitespace) for color highlighting.
+ * Concatenating the parts yields the original string, so it can be used for the textarea overlay.
  */
 export function segmentizeToken(raw: string): TokenSegment[] {
   const kinds: SegmentKind[] = ['header', 'payload', 'signature'];
