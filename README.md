@@ -2,9 +2,6 @@
 
 # JWT Debugger
 
-[![CI](https://github.com/k7a-tomohiro/jwt/actions/workflows/ci.yml/badge.svg)](https://github.com/k7a-tomohiro/jwt/actions/workflows/ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-
 A static site for decoding, encoding, and verifying JWTs entirely in the browser, hosted on GitHub Pages.
 
 **Live site: <https://k7a-tomohiro.github.io/jwt/>**
