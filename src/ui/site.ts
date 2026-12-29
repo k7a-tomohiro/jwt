@@ -3,6 +3,7 @@
  */
 import { DEFAULT_LOCALE, findLocale, LOCALES, locale, onLocaleChange, setLocale } from '../i18n';
 import { translateDom } from '../i18n/dom';
+import { initAnalytics } from './analytics';
 import { applyTheme, isTheme, load, save, type Theme } from './preferences';
 
 function applyLocaleToDocument(): void {
@@ -12,6 +13,7 @@ function applyLocaleToDocument(): void {
 }
 
 export function initSite(): void {
+  initAnalytics();
   const savedLocale = load('locale');
   setLocale(findLocale(savedLocale)?.code ?? DEFAULT_LOCALE);
   const savedTheme = load('theme');

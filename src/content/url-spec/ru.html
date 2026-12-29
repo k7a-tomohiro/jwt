@@ -1,0 +1,305 @@
+<h1>Параметры URL</h1>
+<p class="doc__lead">
+  Если добавить параметры в URL, страница откроется с уже заполненными значениями в декодере или
+  кодировщике. Используйте это для ссылок из других инструментов или документации, а также чтобы
+  поделиться тестовыми токенами.
+</p>
+
+<nav class="doc__toc" aria-label="Содержание">
+  <ol>
+    <li><a href="#format">Формат URL</a></li>
+    <li><a href="#params">Параметры</a></li>
+    <li><a href="#values">Формат значений</a></li>
+    <li><a href="#rules">Правила обработки</a></li>
+    <li><a href="#not-supported">Что нельзя указать</a></li>
+    <li><a href="#privacy">Безопасность и конфиденциальность</a></li>
+    <li><a href="#share">Формат ссылки для обмена</a></li>
+    <li><a href="#examples">Примеры</a></li>
+    <li><a href="#compat">Совместимость</a></li>
+  </ol>
+</nav>
+
+<section id="format">
+  <h2>1. Формат URL</h2>
+  <p>
+    Параметры можно указывать как в <strong>строке запроса</strong> (после <code>?</code>), так и во
+    <strong>фрагменте</strong> (после <code>#</code>). В обоих случаях используются пары
+    <code>name=value</code>, соединённые символом <code>&amp;</code>
+    (<code>application/x-www-form-urlencoded</code>).
+  </p>
+  <pre class="doc__code">
+https://k7a-tomohiro.github.io/jwt/?name=value&amp;name=value
+https://k7a-tomohiro.github.io/jwt/#name=value&amp;name=value</pre>
+  <p>
+    Если один и тот же параметр указан и в строке запроса, и во фрагменте,
+    <strong>приоритет имеет значение из фрагмента</strong>.
+  </p>
+</section>
+
+<section id="params">
+  <h2>2. Параметры</h2>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col">Имя</th>
+          <th scope="col">Экран</th>
+          <th scope="col">Значение</th>
+          <th scope="col">Описание</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>token</code></td>
+          <td>Декодер</td>
+          <td>JWT</td>
+          <td>
+            JWT, который нужно поместить в декодер. Все пробельные символы и переводы строк, а также
+            начальный префикс <code>Bearer </code> (без учёта регистра) игнорируются.
+          </td>
+        </tr>
+        <tr>
+          <td><code>header</code></td>
+          <td>Кодировщик</td>
+          <td>JSON или base64url</td>
+          <td>
+            JSON заголовка. Если не указан, по умолчанию используется
+            <code>{"alg":"HS256","typ":"JWT"}</code>.
+          </td>
+        </tr>
+        <tr>
+          <td><code>payload</code></td>
+          <td>Кодировщик</td>
+          <td>JSON или base64url</td>
+          <td>
+            JSON полезной нагрузки. Если не указан, по умолчанию используется пример полезной
+            нагрузки.
+          </td>
+        </tr>
+        <tr>
+          <td><code>alg</code></td>
+          <td>Кодировщик</td>
+          <td>Название алгоритма</td>
+          <td>
+            Заменяет <code>alg</code> в заголовке этим значением (имеет приоритет даже при
+            совместном использовании с <code>header</code>). Игнорируется, если заголовок не
+            является корректным объектом JSON.
+          </td>
+        </tr>
+        <tr>
+          <td><code>tab</code></td>
+          <td>Оба</td>
+          <td><code>decoder</code> или <code>encoder</code></td>
+          <td>
+            Экран, который нужно открыть. Имеет приоритет над экраном, определяемым другими
+            параметрами. Любое другое значение игнорируется.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Допустимые значения <code>alg</code>: <code>HS256</code> <code>HS384</code> <code>HS512</code>
+    <code>RS256</code> <code>RS384</code> <code>RS512</code> <code>PS256</code> <code>PS384</code>
+    <code>PS512</code> <code>ES256</code> <code>ES384</code> <code>ES512</code> <code>EdDSA</code>
+    <code>Ed25519</code> <code>ML-DSA-44</code> <code>ML-DSA-65</code> <code>ML-DSA-87</code>
+    <code>none</code> (с учётом регистра). Любое другое значение всё равно записывается в заголовок,
+    но токен не создаётся и отображается ошибка о неподдерживаемом алгоритме. Для асимметричных
+    алгоритмов (RS / PS / ES / EdDSA / Ed25519 / ML-DSA) автоматически генерируется пример пары
+    ключей, который используется для подписи. <code>Ed25519</code> / <code>EdDSA</code> /
+    <code>ML-DSA-*</code> могут не поддерживаться некоторыми браузерами; в этом случае на экране
+    отображается сообщение.
+  </p>
+  <p>
+    Любые другие параметры игнорируются (добавление <code>utm_source</code> и подобных параметров ни
+    на что не влияет).
+  </p>
+</section>
+
+<section id="values">
+  <h2>3. Формат значений (<code>header</code> / <code>payload</code>)</h2>
+  <p>Можно использовать любой из следующих вариантов.</p>
+  <ul>
+    <li>
+      <strong>Обычный JSON</strong> (в URL-кодировке):
+      <code>payload=%7B%22sub%22%3A%22user1%22%7D</code>
+    </li>
+    <li>
+      <strong>JSON в кодировке base64url</strong> (тот же формат, что и у сегмента JWT):
+      <code>payload=eyJzdWIiOiJ1c2VyMSJ9</code>
+    </li>
+  </ul>
+  <p>Правила определения:</p>
+  <ol>
+    <li>
+      Если значение состоит только из символов base64url (<code>A–Z a–z 0–9 - _</code>) и
+      декодируется в корректную строку UTF-8, оно считается base64url.
+    </li>
+    <li>В противном случае оно используется как текст JSON без изменений.</li>
+  </ol>
+  <p class="doc__note">
+    И в строке запроса, и во фрагменте символ <code>+</code> интерпретируется как пробел
+    (<code>application/x-www-form-urlencoded</code>). Чтобы включить <code>+</code> в JSON, запишите
+    его как <code>%2B</code> или используйте base64url.
+  </p>
+</section>
+
+<section id="rules">
+  <h2>4. Правила обработки</h2>
+  <ul>
+    <li>
+      <strong>Какой экран открывается</strong>: если указан <code>token</code>, открывается декодер;
+      если указан любой из параметров <code>header</code> / <code>payload</code> / <code>alg</code>,
+      открывается кодировщик. Если указаны и те, и другие, заполняются оба экрана и отображается
+      декодер. Если указан <code>tab</code>, открывается заданный экран.
+    </li>
+    <li>
+      <strong>Без параметров</strong>: декодер показывает пример токена, созданный из значений
+      кодировщика по умолчанию.
+    </li>
+    <li>
+      <strong>Некорректные значения</strong>: значения, не являющиеся корректным JSON, всё равно
+      помещаются в поле ввода как есть, а на экране отображается ошибка. Проблемы соответствия
+      спецификации (например, отсутствие <code>alg</code>) показываются как предупреждения, и
+      обработка продолжается.
+    </li>
+    <li>
+      <strong>Изменения при открытой странице</strong>: если после загрузки страницы меняется только
+      фрагмент, повторно считываются только параметры фрагмента (строка запроса повторно не
+      считывается).
+    </li>
+    <li>
+      <strong>URL не перезаписывается</strong>: изменение полей ввода на экране не меняет URL в
+      адресной строке. Чтобы получить URL с текущим содержимым, используйте «Скопировать ссылку».
+    </li>
+  </ul>
+</section>
+
+<section id="not-supported">
+  <h2>5. Что нельзя указать</h2>
+  <p>
+    <strong>Ключи и секреты нельзя указывать в URL.</strong>
+    URL попадают в историю браузера, закладки, превью ссылок в чатах, журналы доступа серверов и т.
+    д. Вместо этого вводите ключи на экране.
+  </p>
+</section>
+
+<section id="privacy">
+  <h2>6. Безопасность и конфиденциальность</h2>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col"></th>
+          <th scope="col">Строка запроса <code>?</code></th>
+          <th scope="col">Фрагмент <code>#</code></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Отправляется на сервер (GitHub Pages)</th>
+          <td>Да (может записываться в журналы доступа)</td>
+          <td>Нет</td>
+        </tr>
+        <tr>
+          <th scope="row">История браузера</th>
+          <td>Сохраняется</td>
+          <td>Сохраняется</td>
+        </tr>
+        <tr>
+          <th scope="row">Обработка на странице</th>
+          <td colspan="2">Оба обрабатываются только в браузере и никуда не отправляются</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Если вы помещаете в URL рабочие токены или полезную нагрузку с персональными данными,
+    используйте <strong>форму с фрагментом</strong>.
+  </p>
+</section>
+
+<section id="share">
+  <h2>7. Формат ссылки для обмена</h2>
+  <p>Кнопка «Скопировать ссылку» на экране создаёт ссылки в следующем формате.</p>
+  <ul>
+    <li>
+      Всегда <strong>форма с фрагментом</strong> (строка запроса и фрагмент исходного URL удаляются)
+    </li>
+    <li>Декодер: <code>#token=&lt;JWT&gt;</code></li>
+    <li>
+      Кодировщик: <code>#header=&lt;base64url&gt;&amp;payload=&lt;base64url&gt;</code> (перед
+      кодированием в base64url JSON минифицируется; <code>alg</code> опускается, поскольку уже
+      содержится в заголовке)
+    </li>
+    <li>Ключи и секреты никогда не включаются</li>
+  </ul>
+</section>
+
+<section id="examples">
+  <h2>8. Примеры</h2>
+  <p>Нажмите на ссылку, чтобы открыть инструмент с соответствующим содержимым.</p>
+  <dl class="doc__examples">
+    <dt>Полезная нагрузка в виде JSON</dt>
+    <dd>
+      <a href="./?payload=%7B%22sub%22%3A%22user1%22%2C%22role%22%3A%22admin%22%7D"
+        ><code>?payload=%7B%22sub%22%3A%22user1%22%2C%22role%22%3A%22admin%22%7D</code></a
+      >
+    </dd>
+
+    <dt>Выбор алгоритма RS256 (ключ генерируется автоматически)</dt>
+    <dd>
+      <a href="./?alg=RS256&amp;payload=%7B%22sub%22%3A%22user1%22%7D"
+        ><code>?alg=RS256&amp;payload=%7B%22sub%22%3A%22user1%22%7D</code></a
+      >
+    </dd>
+
+    <dt>Заголовок и полезная нагрузка в base64url</dt>
+    <dd>
+      <a
+        href="./?header=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&amp;payload=eyJzdWIiOiIxMjMiLCJuYW1lIjoi5bGx55SwIn0"
+        ><code
+          >?header=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&amp;payload=eyJzdWIiOiIxMjMiLCJuYW1lIjoi5bGx55SwIn0</code
+        ></a
+      >
+    </dd>
+
+    <dt>С использованием фрагмента (не отправляется на сервер)</dt>
+    <dd>
+      <a href="./#payload=%7B%22sub%22%3A%22user1%22%2C%22exp%22%3A1893456000%7D"
+        ><code>#payload=%7B%22sub%22%3A%22user1%22%2C%22exp%22%3A1893456000%7D</code></a
+      >
+    </dd>
+
+    <dt>Открыть экран кодировщика (значения не меняются)</dt>
+    <dd>
+      <a href="./#tab=encoder"><code>#tab=encoder</code></a>
+    </dd>
+
+    <dt>Поместить JWT в декодер</dt>
+    <dd>
+      <a
+        href="./#token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30"
+        ><code
+          >#token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30</code
+        ></a
+      >
+    </dd>
+  </dl>
+  <p>Создание URL на JavaScript:</p>
+  <pre class="doc__code">
+const url = new URL('https://k7a-tomohiro.github.io/jwt/');
+url.hash = new URLSearchParams({
+  alg: 'ES256',
+  payload: JSON.stringify({ sub: 'user1', exp: 1893456000 }),
+}).toString();</pre>
+</section>
+
+<section id="compat">
+  <h2>9. Совместимость</h2>
+  <p>
+    Существующие имена параметров и форматы значений не будут изменяться или удаляться. Новые
+    возможности добавляются в виде новых параметров. Поэтому любая созданная вами ссылка и дальше
+    будет открываться с тем же содержимым.
+  </p>
+</section>

@@ -45,8 +45,12 @@ main.ts ──▶ ui/*  ──▶ lib/*  ──▶ jose
 
 - Always render untrusted data (tokens, JSON) with `textContent` or the `h()` helper.
   `innerHTML` / `outerHTML` are forbidden by ESLint.
-- The site makes no network requests. A plugin in `vite.config.ts` embeds a CSP with
+- The site makes no network requests. A plugin (`build/csp.ts`) embeds a CSP with
   `connect-src 'none'` into production builds. Review the CSP if you ever add an external resource.
+- The only exception is the optional Google Analytics 4 integration (`src/ui/analytics.ts`), enabled
+  by setting `VITE_GA_MEASUREMENT_ID` at build time. Only then does the CSP allow the Google
+  Analytics hosts. It must only ever report origin + path: the query string and fragment can contain
+  tokens, so never send `location.href`, `document.referrer`, or app data to analytics as-is.
 - Keys and secrets are never read from or written to the URL. Share links use the URL fragment,
   which is not sent to servers. The URL parameter specification is `url-spec.html`
   (body in `src/content/url-spec/`); when changing it, update `src/lib/url-state.ts` and

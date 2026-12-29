@@ -76,8 +76,7 @@ export const pt: Messages = {
     share: 'Copiar link de compartilhamento',
     copy: 'Copiar',
     openInDecoder: 'Verificar no decodificador',
-    shareNote:
-      'Os links de compartilhamento contêm apenas o cabeçalho e o payload, nunca a chave.',
+    shareNote: 'Os links de compartilhamento contêm apenas o cabeçalho e o payload, nunca a chave.',
     signedWithoutAlg: (alg) =>
       `O cabeçalho não tem alg, então o token foi assinado com o algoritmo selecionado ${alg}. Os destinatários precisam conhecer o algoritmo de antemão`,
     signError: (detail) => `Não foi possível assinar: ${detail}`,
@@ -135,8 +134,7 @@ export const pt: Messages = {
   },
   base64Errors: {
     'invalid-char': 'Contém um caractere não permitido em base64',
-    'mixed-alphabet':
-      'Mistura caracteres do base64 padrão (+ /) com caracteres do base64url (- _)',
+    'mixed-alphabet': 'Mistura caracteres do base64 padrão (+ /) com caracteres do base64url (- _)',
     'bad-length': 'Comprimento inválido (o texto base64 parece estar truncado)',
     'bad-padding': 'Posição ou quantidade de preenchimento (=) inválida',
     'non-canonical': 'Último caractere inválido (o texto base64 não termina corretamente)',
@@ -174,8 +172,7 @@ export const pt: Messages = {
     crit: 'Extensões críticas',
   },
   specWarnings: {
-    'alg-missing': () =>
-      'O cabeçalho não tem alg. alg é um parâmetro de cabeçalho obrigatório',
+    'alg-missing': () => 'O cabeçalho não tem alg. alg é um parâmetro de cabeçalho obrigatório',
     'alg-invalid': () => 'alg deve ser uma string',
     'alg-none': () =>
       'Tokens com "alg": "none" não são assinados, portanto adulterações não podem ser detectadas. Os destinatários não devem aceitá-los, a menos que isso seja permitido explicitamente',

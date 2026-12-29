@@ -1,0 +1,781 @@
+<h1>Specifica JWT</h1>
+<p class="doc__lead">
+  Questa pagina descrive la struttura, l'header, i claim e gli algoritmi di firma di JWT (JSON Web
+  Token, pronunciato "jot"), insieme agli aspetti a cui prestare attenzione per usarlo in modo
+  sicuro, con riferimenti alle sezioni pertinenti delle RFC.
+</p>
+
+<nav class="doc__toc" aria-label="Indice">
+  <ol>
+    <li><a href="#overview">Che cos'è un JWT?</a></li>
+    <li><a href="#structure">Struttura</a></li>
+    <li><a href="#header">Header</a></li>
+    <li><a href="#claims">Claim (payload)</a></li>
+    <li><a href="#algorithms">Algoritmi di firma</a></li>
+    <li><a href="#validation">Passaggi di validazione</a></li>
+    <li><a href="#security">Considerazioni sulla sicurezza</a></li>
+    <li><a href="#examples">Esempi</a></li>
+    <li><a href="#references">Specifiche correlate</a></li>
+  </ol>
+</nav>
+
+<section id="overview">
+  <h2>1. Che cos'è un JWT?</h2>
+  <p>
+    Un JWT è un formato per rappresentare le informazioni scambiate tra due parti
+    (<strong>claim</strong>) sotto forma di stringa compatta, sicura da inserire anche in un URL (<a
+      href="https://www.rfc-editor.org/rfc/rfc7519#section-1"
+      rel="noopener noreferrer"
+      >RFC 7519 §1</a
+    >). È ampiamente utilizzato, ad esempio, per gli access token OAuth 2.0 e gli ID token OpenID
+    Connect.
+  </p>
+  <p>Un JWT protegge i propri claim in una delle seguenti forme.</p>
+  <ul>
+    <li>
+      <strong>JWS</strong> (JSON Web Signature,
+      <a href="https://www.rfc-editor.org/rfc/rfc7515" rel="noopener noreferrer">RFC 7515</a>): una
+      firma o un MAC consente di <strong>rilevare le manomissioni</strong>. Chiunque può leggerne il
+      contenuto. È ciò che di solito si intende con "JWT".
+    </li>
+    <li>
+      <strong>JWE</strong> (JSON Web Encryption,
+      <a href="https://www.rfc-editor.org/rfc/rfc7516" rel="noopener noreferrer">RFC 7516</a>):
+      <strong>cifra</strong> il contenuto. È composto da cinque segmenti. Non è supportato da questo
+      strumento.
+    </li>
+  </ul>
+  <p class="doc__note">
+    Un JWT in formato JWS non è cifrato. base64url è una codifica che chiunque può invertire, quindi
+    non inserire mai nel payload informazioni riservate come password o dati personali.
+  </p>
+</section>
+
+<section id="structure">
+  <h2>2. Struttura</h2>
+  <p>
+    Un JWT in formato JWS è una stringa composta da tre segmenti uniti da <code>.</code> (JWS
+    Compact Serialization,
+    <a href="https://www.rfc-editor.org/rfc/rfc7515#section-7.1" rel="noopener noreferrer"
+      >RFC 7515 §7.1</a
+    >).
+  </p>
+  <div class="doc__token token">
+    <span class="seg seg--header">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9</span
+    ><span class="seg seg--dot">.</span
+    ><span class="seg seg--payload"
+      >eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0</span
+    ><span class="seg seg--dot">.</span
+    ><span class="seg seg--signature">KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30</span>
+  </div>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col">Segmento</th>
+          <th scope="col">Contenuto</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row"><span class="seg--header">Header</span></th>
+          <td>
+            L'oggetto JSON (JOSE Header) codificato in base64url che descrive l'algoritmo di firma e
+            altre informazioni
+          </td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="seg--payload">Payload</span></th>
+          <td>
+            L'oggetto JSON codificato in base64url che contiene l'insieme dei claim (JWT Claims Set)
+          </td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="seg--signature">Firma</span></th>
+          <td>
+            La firma o il MAC, codificato in base64url, calcolato sulla stringa
+            "header<code>.</code>payload" (l'input di firma)
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li>
+      base64url è una variante di base64 sicura per gli URL che usa <code>-</code> <code>_</code> al
+      posto di <code>+</code> <code>/</code> e omette il <code>=</code> finale (<a
+        href="https://www.rfc-editor.org/rfc/rfc7515#section-2"
+        rel="noopener noreferrer"
+        >RFC 7515 §2</a
+      >,
+      <a href="https://www.rfc-editor.org/rfc/rfc4648#section-5" rel="noopener noreferrer"
+        >RFC 4648 §5</a
+      >).
+    </li>
+    <li>
+      La firma viene calcolata sulla stringa <strong>dopo</strong> la codifica. Di conseguenza,
+      anche una modifica agli spazi o all'ordine delle chiavi nel JSON fa sì che la firma non
+      corrisponda più.
+    </li>
+    <li>
+      Il JSON viene codificato in UTF-8 (<a
+        href="https://www.rfc-editor.org/rfc/rfc7519#section-7.2"
+        rel="noopener noreferrer"
+        >RFC 7519 §7.2</a
+      >).
+    </li>
+  </ul>
+</section>
+
+<section id="header">
+  <h2>3. Header (JOSE Header)</h2>
+  <p>
+    I principali parametri dell'header (<a
+      href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1"
+      rel="noopener noreferrer"
+      >RFC 7515 §4.1</a
+    >).
+  </p>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col">Nome</th>
+          <th scope="col">Significato</th>
+          <th scope="col">Specifica</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>alg</code></td>
+          <td>
+            <strong>Obbligatorio.</strong> Algoritmo di firma (<a href="#algorithms">sezione 5</a>)
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1.1" rel="noopener noreferrer"
+              >RFC 7515 §4.1.1</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>typ</code></td>
+          <td>
+            Tipo di token. Per i JWT è consigliato <code>"JWT"</code>. Per distinguere gli scopi
+            d'uso si possono usare valori come <code>"at+jwt"</code> (access token)
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1.9" rel="noopener noreferrer"
+              >RFC 7515 §4.1.9</a
+            >,
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-5.1" rel="noopener noreferrer"
+              >RFC 7519 §5.1</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>cty</code></td>
+          <td>
+            Tipo di contenuto del payload. <code>"JWT"</code> quando un JWT è inserito all'interno
+            di un altro JWT (annidato)
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-5.2" rel="noopener noreferrer"
+              >RFC 7519 §5.2</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>kid</code></td>
+          <td>
+            ID della chiave usata per la firma. Serve a scegliere la chiave di verifica da un
+            insieme di chiavi (JWKS)
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1.4" rel="noopener noreferrer"
+              >RFC 7515 §4.1.4</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>jku</code> / <code>jwk</code></td>
+          <td>URL da cui ottenere la chiave pubblica di verifica / la chiave pubblica stessa</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1.2" rel="noopener noreferrer"
+              >RFC 7515 §4.1.2–4.1.3</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>x5u</code> / <code>x5c</code> / <code>x5t</code> / <code>x5t#S256</code></td>
+          <td>URL del certificato X.509 / catena di certificati / impronta del certificato</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1.5" rel="noopener noreferrer"
+              >RFC 7515 §4.1.5–4.1.8</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>crit</code></td>
+          <td>Elenco dei parametri di estensione che il destinatario deve comprendere</td>
+          <td>
+            <a
+              href="https://www.rfc-editor.org/rfc/rfc7515#section-4.1.11"
+              rel="noopener noreferrer"
+              >RFC 7515 §4.1.11</a
+            >
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="doc__note">
+    <code>jku</code> / <code>jwk</code> / <code>x5u</code> / <code>x5c</code>
+    possono essere impostati liberamente da chi invia il token. Se il destinatario si affida a
+    questi valori per scegliere la chiave di verifica, accetterà un token firmato da un attaccante
+    con la propria chiave. Scegli la chiave di verifica tra quelle configurate in anticipo dal
+    destinatario (o dal JWKS di un emittente attendibile).
+  </p>
+</section>
+
+<section id="claims">
+  <h2>4. Claim (payload)</h2>
+  <p>
+    Il payload è un oggetto JSON e ciascuno dei suoi membri è detto <strong>claim</strong>. Esistono
+    tre tipi di claim (<a
+      href="https://www.rfc-editor.org/rfc/rfc7519#section-4"
+      rel="noopener noreferrer"
+      >RFC 7519 §4</a
+    >).
+  </p>
+  <ul>
+    <li>
+      <strong>Claim registrati</strong>: claim di uso comune definiti nella RFC 7519 (tabella
+      seguente). Sono tutti facoltativi
+    </li>
+    <li>
+      <strong>Claim pubblici</strong>: claim il cui nome è registrato nel
+      <a href="https://www.iana.org/assignments/jwt/jwt.xhtml" rel="noopener noreferrer"
+        >registro IANA JSON Web Token Claims</a
+      >
+      (ad es. <code>email</code>), oppure che usano nomi resistenti alle collisioni, come gli URI
+    </li>
+    <li><strong>Claim privati</strong>: claim concordati tra chi produce e chi consuma il token</li>
+  </ul>
+
+  <h3>Claim registrati</h3>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col">Nome</th>
+          <th scope="col">Significato</th>
+          <th scope="col">Tipo</th>
+          <th scope="col">Specifica</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>iss</code></td>
+          <td>Emittente (Issuer)</td>
+          <td>StringOrURI</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.1" rel="noopener noreferrer"
+              >RFC 7519 §4.1.1</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>sub</code></td>
+          <td>Soggetto (Subject). Spesso un ID utente</td>
+          <td>StringOrURI</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.2" rel="noopener noreferrer"
+              >RFC 7519 §4.1.2</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>aud</code></td>
+          <td>Destinatari (Audience). I destinatari a cui è rivolto il token</td>
+          <td>StringOrURI, o un array di StringOrURI</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.3" rel="noopener noreferrer"
+              >RFC 7519 §4.1.3</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>exp</code></td>
+          <td>
+            Data di scadenza (Expiration Time). Non deve essere accettato
+            <strong>a partire da</strong>
+            questo istante
+          </td>
+          <td>NumericDate</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.4" rel="noopener noreferrer"
+              >RFC 7519 §4.1.4</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>nbf</code></td>
+          <td>
+            Non valido prima di (Not Before). Non deve essere accettato <strong>prima di</strong>
+            questo istante
+          </td>
+          <td>NumericDate</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.5" rel="noopener noreferrer"
+              >RFC 7519 §4.1.5</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>iat</code></td>
+          <td>Data di emissione (Issued At)</td>
+          <td>NumericDate</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.6" rel="noopener noreferrer"
+              >RFC 7519 §4.1.6</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>jti</code></td>
+          <td>
+            JWT ID. Identifica il token in modo univoco; serve a rilevarne il riutilizzo (replay)
+          </td>
+          <td>String</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.7" rel="noopener noreferrer"
+              >RFC 7519 §4.1.7</a
+            >
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <dl class="doc__terms">
+    <dt>NumericDate</dt>
+    <dd>
+      Numero di <strong>secondi</strong> (non millisecondi) trascorsi da 1970-01-01T00:00:00Z. Sono
+      ammessi valori frazionari (<a
+        href="https://www.rfc-editor.org/rfc/rfc7519#section-2"
+        rel="noopener noreferrer"
+        >RFC 7519 §2</a
+      >). Esempio: <code>1735689600</code> = 2025-01-01T00:00:00Z
+    </dd>
+    <dt>StringOrURI</dt>
+    <dd>
+      Una stringa qualsiasi, ma se contiene <code>:</code> deve essere un URI. Il confronto
+      distingue tra maiuscole e minuscole (<a
+        href="https://www.rfc-editor.org/rfc/rfc7519#section-2"
+        rel="noopener noreferrer"
+        >RFC 7519 §2</a
+      >)
+    </dd>
+  </dl>
+  <p>
+    Nel controllo di <code>exp</code> e <code>nbf</code>, le implementazioni possono concedere un
+    piccolo margine di tolleranza, di solito non più di qualche minuto, per compensare le differenze
+    di orologio tra i server (<a
+      href="https://www.rfc-editor.org/rfc/rfc7519#section-4.1.4"
+      rel="noopener noreferrer"
+      >RFC 7519 §4.1.4</a
+    >).
+  </p>
+</section>
+
+<section id="algorithms">
+  <h2>5. Algoritmi di firma</h2>
+  <p>
+    Sono i valori del parametro <code>alg</code> dell'header, definiti nella
+    <a href="https://www.rfc-editor.org/rfc/rfc7518#section-3.1" rel="noopener noreferrer"
+      >RFC 7518 §3.1</a
+    >
+    (JWA) e in altre specifiche. Questo strumento supporta tutti gli algoritmi della tabella
+    seguente.
+  </p>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col">alg</th>
+          <th scope="col">Metodo</th>
+          <th scope="col">Chiave</th>
+          <th scope="col">Specifica</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>HS256</code> <code>HS384</code> <code>HS512</code></td>
+          <td>HMAC + SHA-2 (segreto condiviso)</td>
+          <td>Un segreto casuale lungo almeno quanto l'hash (256/384/512 bit)</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7518#section-3.2" rel="noopener noreferrer"
+              >RFC 7518 §3.2</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>RS256</code> <code>RS384</code> <code>RS512</code></td>
+          <td>RSASSA-PKCS1-v1_5 + SHA-2</td>
+          <td>RSA, 2048 bit o più</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7518#section-3.3" rel="noopener noreferrer"
+              >RFC 7518 §3.3</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>ES256</code> <code>ES384</code> <code>ES512</code></td>
+          <td>ECDSA + SHA-2</td>
+          <td>
+            Curve P-256 / P-384 / <strong>P-521</strong> (ES512 usa P-521, non 512). La firma è la
+            concatenazione di R e S, non DER
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7518#section-3.4" rel="noopener noreferrer"
+              >RFC 7518 §3.4</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>PS256</code> <code>PS384</code> <code>PS512</code></td>
+          <td>RSASSA-PSS + SHA-2</td>
+          <td>RSA, 2048 bit o più</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7518#section-3.5" rel="noopener noreferrer"
+              >RFC 7518 §3.5</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <td><code>EdDSA</code></td>
+          <td>
+            EdDSA (la curva è determinata dal parametro <code>crv</code> della chiave). Deprecato
+            dalla RFC 9864 a favore di <code>Ed25519</code> / <code>Ed448</code>
+          </td>
+          <td>Ed25519 o Ed448 (questo strumento supporta solo Ed25519)</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8037#section-3.1" rel="noopener noreferrer"
+              >RFC 8037 §3.1</a
+            >,
+            <a href="https://www.rfc-editor.org/rfc/rfc9864" rel="noopener noreferrer">RFC 9864</a>
+          </td>
+        </tr>
+        <tr>
+          <td><code>Ed25519</code></td>
+          <td>Firma Ed25519 (nome più recente in cui alg identifica anche la curva)</td>
+          <td>Ed25519</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc9864" rel="noopener noreferrer">RFC 9864</a>
+          </td>
+        </tr>
+        <tr>
+          <td><code>ML-DSA-44</code> <code>ML-DSA-65</code> <code>ML-DSA-87</code></td>
+          <td>ML-DSA (firma post-quantistica definita in FIPS 204)</td>
+          <td>
+            Una chiave ML-DSA (<code>kty: "AKP"</code> in JWK). Solo nei browser che la supportano
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc9964" rel="noopener noreferrer">RFC 9964</a>
+          </td>
+        </tr>
+        <tr>
+          <td><code>none</code></td>
+          <td>Nessuna firma (Unsecured JWS). Il segmento della firma è vuoto</td>
+          <td>Nessuna</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc7518#section-3.6" rel="noopener noreferrer"
+              >RFC 7518 §3.6</a
+            >
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Scegliere un algoritmo</h3>
+  <ul>
+    <li>
+      <strong>Emittente e verificatore coincidono (all'interno di un unico servizio)</strong>: HS256
+      è accettabile. Tuttavia, poiché ogni verificatore possiede il segreto, qualsiasi verificatore
+      può anche falsificare token
+    </li>
+    <li>
+      <strong>Verificatori numerosi o esterni</strong>: ES256 / EdDSA / RS256 / PS256, verificabili
+      con una chiave pubblica. Solo l'emittente possiede la chiave privata
+    </li>
+    <li>
+      <strong>Non usare <code>none</code></strong> (i destinatari devono rifiutarlo a meno che non
+      l'abbiano esplicitamente consentito)
+    </li>
+  </ul>
+</section>
+
+<section id="validation">
+  <h2>6. Passaggi di validazione</h2>
+  <p>
+    Il destinatario valida un token eseguendo almeno i passaggi seguenti (sintesi tratta dalla
+    <a href="https://www.rfc-editor.org/rfc/rfc7519#section-7.2" rel="noopener noreferrer"
+      >RFC 7519 §7.2</a
+    >
+    e dalla
+    <a href="https://www.rfc-editor.org/rfc/rfc8725#section-3" rel="noopener noreferrer"
+      >RFC 8725 §3</a
+    >). Se un passaggio non va a buon fine, rifiuta il token.
+  </p>
+  <ol class="doc__steps">
+    <li>
+      Dividi la stringa in tre parti in corrispondenza di <code>.</code>, decodifica l'header da
+      base64url ed eseguine il parsing come JSON. Rifiuta il token se <code>crit</code> elenca
+      estensioni che non supporti
+    </li>
+    <li>
+      Verifica che <code>alg</code> sia uno degli
+      <strong>algoritmi consentiti in anticipo</strong> (non fidarti ciecamente del valore
+      <code>alg</code> del token)
+    </li>
+    <li>
+      Verifica la firma con una chiave scelta dal destinatario (usa <code>kid</code> solo per
+      selezionare tra le chiavi candidate)
+    </li>
+    <li>Decodifica il payload da base64url ed eseguine il parsing come oggetto JSON</li>
+    <li>
+      Confronta <code>exp</code> / <code>nbf</code> con l'ora corrente (concedendo, se necessario,
+      qualche minuto di tolleranza)
+    </li>
+    <li>
+      Verifica che <code>iss</code> sia un emittente attendibile e che <code>aud</code>
+      includa te stesso
+    </li>
+    <li>
+      Verifica le regole specifiche dell'applicazione, come il <code>typ</code> atteso e i claim
+      obbligatori per il caso d'uso
+    </li>
+  </ol>
+  <p>
+    Il decoder di questo strumento esegue i passaggi 1–5 e mostra come avviso tutto ciò che viola la
+    specifica. Il passaggio 3 viene eseguito quando inserisci una chiave di verifica e, nel
+    passaggio 2, l'elenco degli algoritmi consentiti corrisponde a quelli supportati da questo
+    strumento. I passaggi 6 e 7 variano da un'applicazione all'altra, quindi verificali nella tua
+    implementazione.
+  </p>
+</section>
+
+<section id="security">
+  <h2>7. Considerazioni sulla sicurezza</h2>
+  <p>
+    I punti più importanti della
+    <a href="https://www.rfc-editor.org/rfc/rfc8725" rel="noopener noreferrer">RFC 8725</a> (JWT
+    BCP), che raccoglie le best practice per i JWT.
+  </p>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col">Pratica</th>
+          <th scope="col">Dettagli</th>
+          <th scope="col">Specifica</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Verificare l'algoritmo</th>
+          <td>
+            Non fidarti del valore <code>alg</code> del token: confrontalo con un elenco di valori
+            consentiti. Fai particolare attenzione agli attacchi di "algorithm confusion", in cui
+            una chiave pubblica RS256 viene usata come segreto HS256, e all'aggiramento della firma
+            con
+            <code>alg: none</code>
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8725#section-3.1" rel="noopener noreferrer"
+              >RFC 8725 §3.1</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Usare algoritmi appropriati</th>
+          <td>Scegli algoritmi collaudati e implementati correttamente dalla tua libreria</td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8725#section-3.2" rel="noopener noreferrer"
+              >RFC 8725 §3.2</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Garantire un'entropia sufficiente della chiave</th>
+          <td>
+            Non usare come segreti HMAC password facili da ricordare: possono essere indovinate con
+            attacchi di forza bruta
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8725#section-3.5" rel="noopener noreferrer"
+              >RFC 8725 §3.5</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Validare emittente e soggetto</th>
+          <td>
+            Verifica che il token sia firmato con una chiave appartenente all'emittente indicato in
+            <code>iss</code> e che <code>sub</code> sia un soggetto valido (o una coppia
+            emittente–soggetto valida) per la tua applicazione
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8725#section-3.8" rel="noopener noreferrer"
+              >RFC 8725 §3.8</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Usare e validare i destinatari</th>
+          <td>
+            Usa <code>aud</code>
+            per non accettare token destinati a un altro servizio (previene gli attacchi di
+            sostituzione)
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8725#section-3.9" rel="noopener noreferrer"
+              >RFC 8725 §3.9</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Non fidarsi dei claim ricevuti</th>
+          <td>
+            Non usare valori come <code>kid</code> o <code>jku</code>
+            direttamente in query SQL, percorsi di file o URL (possono portare a injection o SSRF)
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8725#section-3.10" rel="noopener noreferrer"
+              >RFC 8725 §3.10</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Usare la tipizzazione esplicita</th>
+          <td>
+            Distingui i JWT con scopi diversi (ad es. ID token e access token) tramite
+            <code>typ</code> in modo che non vengano confusi
+          </td>
+          <td>
+            <a href="https://www.rfc-editor.org/rfc/rfc8725#section-3.11" rel="noopener noreferrer"
+              >RFC 8725 §3.11</a
+            >
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Note operative</h3>
+  <ul>
+    <li>
+      <strong>I JWT sono difficili da revocare una volta emessi.</strong> Poiché il server non
+      mantiene alcuno stato, un token trapelato resta utilizzabile fino a <code>exp</code>. Mantieni
+      brevi le durate di validità e, se necessario, combinale con refresh token o con una lista di
+      revoca
+    </li>
+    <li>
+      <strong>Fai attenzione a dove li memorizzi.</strong> Nei browser, valuta come vengono
+      memorizzati i token (ad es. l'attributo <code>HttpOnly</code> dei cookie) in modo che non
+      possano essere sottratti tramite XSS
+    </li>
+    <li>
+      <strong>Non incollare token di produzione in siti di terze parti.</strong> Questo strumento
+      elabora tutto nel tuo browser, ma i comuni strumenti online potrebbero inviare a un server ciò
+      che incolli
+    </li>
+  </ul>
+</section>
+
+<section id="examples">
+  <h2>8. Esempi</h2>
+  <p>Fai clic su un link per aprire il token corrispondente nel decoder dello strumento.</p>
+  <dl class="doc__examples">
+    <dt>Token tipico (HS256)</dt>
+    <dd>
+      <a
+        href="./#token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJzdWIiOiJ1c2VyLTEyMyIsImF1ZCI6Imh0dHBzOi8vYXBpLmV4YW1wbGUuY29tIiwiaWF0IjoxNzY3MjI1NjAwLCJleHAiOjQxMDI0NDQ4MDB9.-zUs1P9p02-D_UPK_GyZ1wI-T8B6Oq_I4mTvim8S-vs"
+        >Un token con iss / sub / aud / iat / exp</a
+      >. Può essere verificato con il segreto <code>a-string-secret-at-least-256-bits-long</code>.
+    </dd>
+    <dt>Token scaduto</dt>
+    <dd>
+      <a
+        href="./#token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTEyMyIsImlhdCI6MTU3NzgzNjgwMCwiZXhwIjoxNTc3ODQwNDAwfQ.wko_GzlcjcBMpWOiY1BiMQl1gmAGGo7mteyCDR4tJEQ"
+        >Un token il cui <code>exp</code> è nel passato</a
+      >. Anche con una firma valida, viene mostrato un avviso di scadenza.
+    </dd>
+    <dt>Token non firmato (alg: none)</dt>
+    <dd>
+      <a
+        href="./#token=eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1c2VyLTEyMyIsImFkbWluIjp0cnVlfQ."
+        >Un token con <code>alg: none</code></a
+      >. Il segmento della firma è vuoto, quindi chiunque può crearne uno.
+    </dd>
+  </dl>
+</section>
+
+<section id="references">
+  <h2>9. Specifiche correlate</h2>
+  <ul class="doc__refs">
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc7519" rel="noopener noreferrer">RFC 7519</a>
+      JSON Web Token (JWT)
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc7515" rel="noopener noreferrer">RFC 7515</a>
+      JSON Web Signature (JWS)
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc7516" rel="noopener noreferrer">RFC 7516</a>
+      JSON Web Encryption (JWE)
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc7517" rel="noopener noreferrer">RFC 7517</a>
+      JSON Web Key (JWK)
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc7518" rel="noopener noreferrer">RFC 7518</a>
+      JSON Web Algorithms (JWA)
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc7638" rel="noopener noreferrer">RFC 7638</a>
+      JWK Thumbprint
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc8037" rel="noopener noreferrer">RFC 8037</a>
+      CFRG Elliptic Curves (EdDSA) for JOSE
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc8725" rel="noopener noreferrer">RFC 8725</a>
+      JWT Best Current Practices
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc9068" rel="noopener noreferrer">RFC 9068</a>
+      JWT Profile for OAuth 2.0 Access Tokens
+    </li>
+    <li>
+      <a href="https://www.rfc-editor.org/rfc/rfc9864" rel="noopener noreferrer">RFC 9864</a>
+      Fully-Specified Algorithms for JOSE and COSE
+    </li>
+    <li>
+      <a href="https://openid.net/specs/openid-connect-core-1_0.html" rel="noopener noreferrer"
+        >OpenID Connect Core 1.0</a
+      >
+      (ID token)
+    </li>
+    <li>
+      <a href="https://www.iana.org/assignments/jose/jose.xhtml" rel="noopener noreferrer"
+        >Registro IANA JOSE</a
+      >
+      /
+      <a href="https://www.iana.org/assignments/jwt/jwt.xhtml" rel="noopener noreferrer"
+        >Registro IANA JWT</a
+      >
+    </li>
+  </ul>
+</section>

@@ -43,7 +43,7 @@ CSP-related; `npm run dev` does not enforce it.
 ├── jwt-spec.html            JWT specification guide page (shell only; body in src/content/)
 ├── url-spec.html            URL parameter specification page (shell only; body in src/content/)
 ├── site.config.ts           List of pages (build input, also used by tests)
-├── build/                   Vite plugin that embeds per-language documentation bodies
+├── build/                   Vite plugins: per-language documentation bodies, CSP
 ├── public/                  Static files copied as-is
 │   ├── favicon.svg          Favicon
 │   ├── logo.svg             Header logo (referenced via <use> so it follows the theme)
@@ -68,6 +68,7 @@ CSP-related; `npm run dev` does not enforce it.
 │   │   ├── messages.ts      Converts error codes and warnings into text in the current language
 │   │   ├── site.ts          Initialization shared by all pages (language, theme, settings)
 │   │   ├── preferences.ts   Persisting preferences and applying the theme
+│   │   ├── analytics.ts     Optional Google Analytics 4 (only with VITE_GA_MEASUREMENT_ID)
 │   │   ├── decoder.ts       Decoder screen
 │   │   ├── encoder.ts       Encoder screen
 │   │   ├── key-panel.ts     Key input panel (shared by both screens)

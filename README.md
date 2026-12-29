@@ -31,7 +31,12 @@ See the [URL parameters page](https://k7a-tomohiro.github.io/jwt/url-spec.html) 
 ## Privacy
 
 Tokens and keys never leave the browser. Production builds embed a CSP with `connect-src 'none'`,
-so the browser blocks any network requests. No analytics or external CDNs are used.
+so the browser blocks any network requests. No external CDNs are used.
+
+Google Analytics 4 can optionally be enabled at build time (see
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#google-analytics-4-optional)). It is off unless a
+measurement ID is configured; when on, the CSP allows only the Google Analytics hosts and only the
+page path is reported, never the query string or fragment (which can contain tokens).
 
 ## Development
 

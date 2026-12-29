@@ -133,8 +133,7 @@ export const de: Messages = {
   },
   base64Errors: {
     'invalid-char': 'Enthält ein Zeichen, das in base64 nicht erlaubt ist',
-    'mixed-alphabet':
-      'Mischt Zeichen aus Standard-base64 (+ /) mit Zeichen aus base64url (- _)',
+    'mixed-alphabet': 'Mischt Zeichen aus Standard-base64 (+ /) mit Zeichen aus base64url (- _)',
     'bad-length': 'Ungültige Länge (der base64-Text scheint abgeschnitten zu sein)',
     'bad-padding': 'Ungültige Position oder Anzahl des Paddings (=)',
     'non-canonical': 'Ungültiges letztes Zeichen (der base64-Text endet nicht korrekt)',

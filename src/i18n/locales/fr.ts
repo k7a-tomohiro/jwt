@@ -87,8 +87,7 @@ export const fr: Messages = {
   keyPanel: {
     secretLabel: 'Secret',
     secretBase64: 'Encodé en Base64',
-    secretDecoded: (variant, bytes) =>
-      `Décodé en ${variant} : ${bytes} octets (${bytes * 8} bits)`,
+    secretDecoded: (variant, bytes) => `Décodé en ${variant} : ${bytes} octets (${bytes * 8} bits)`,
     publicKeyLabel: 'Clé publique (PEM / JWK / JWKS / certificat X.509)',
     privateKeyLabel: 'Clé privée (PEM PKCS#8 / JWK)',
     generatedPublicKeyLabel: 'Clé publique correspondante (pour la vérification)',

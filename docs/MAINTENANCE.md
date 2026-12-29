@@ -42,7 +42,8 @@ moved or recreated.
 
 Check, in addition to green CI:
 
-1. **Security rules**: no `innerHTML`, no new network access, no CSP relaxation, no keys or
+1. **Security rules**: no `innerHTML`, no new network access, no CSP relaxation, nothing but
+   origin + path sent to analytics, no keys or
    secrets in URLs ([ARCHITECTURE.md](ARCHITECTURE.md#security-rules)).
 2. **Layering**: `lib/` stays free of DOM access and user-facing text.
 3. **i18n**: new UI text is added to every locale. If a contributor cannot translate a language,

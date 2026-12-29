@@ -33,7 +33,8 @@ first.
 ## Ground rules
 
 - Untrusted data is rendered with `textContent` / DOM APIs only (`innerHTML` is forbidden by lint).
-- No network requests, external scripts, CDNs, or analytics.
+- No network requests, external scripts, CDNs, or analytics, apart from the existing optional Google
+  Analytics 4 integration.
 - Never put keys or secrets into URLs.
 - Existing URL parameters are a public contract: add new ones, but do not rename or change them.
 - `src/lib/` contains pure logic: no DOM access and no user-facing text.

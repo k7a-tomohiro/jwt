@@ -1,0 +1,288 @@
+<h1>URL 매개변수</h1>
+<p class="doc__lead">
+  URL에 매개변수를 추가하면 디코더나 인코더에 값이 미리 채워진 상태로 페이지가 열립니다. 다른 도구나
+  문서에서 링크할 때, 또는 테스트용 토큰을 공유할 때 사용하세요.
+</p>
+
+<nav class="doc__toc" aria-label="목차">
+  <ol>
+    <li><a href="#format">URL 형식</a></li>
+    <li><a href="#params">매개변수</a></li>
+    <li><a href="#values">값 형식</a></li>
+    <li><a href="#rules">처리 규칙</a></li>
+    <li><a href="#not-supported">지정할 수 없는 항목</a></li>
+    <li><a href="#privacy">보안 및 개인 정보</a></li>
+    <li><a href="#share">공유 링크 형식</a></li>
+    <li><a href="#examples">예시</a></li>
+    <li><a href="#compat">호환성</a></li>
+  </ol>
+</nav>
+
+<section id="format">
+  <h2>1. URL 형식</h2>
+  <p>
+    매개변수는 <strong>쿼리</strong>(<code>?</code> 뒤)와 <strong>프래그먼트</strong>(<code>#</code>
+    뒤) 중 어느 쪽에든 작성할 수 있습니다. 둘 다 <code>name=value</code> 쌍을 <code>&amp;</code>로
+    연결합니다(<code>application/x-www-form-urlencoded</code>).
+  </p>
+  <pre class="doc__code">
+https://k7a-tomohiro.github.io/jwt/?name=value&amp;name=value
+https://k7a-tomohiro.github.io/jwt/#name=value&amp;name=value</pre>
+  <p>
+    같은 매개변수가 쿼리와 프래그먼트 양쪽에 있으면
+    <strong>프래그먼트의 값이 우선합니다</strong>.
+  </p>
+</section>
+
+<section id="params">
+  <h2>2. 매개변수</h2>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col">이름</th>
+          <th scope="col">화면</th>
+          <th scope="col">값</th>
+          <th scope="col">설명</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>token</code></td>
+          <td>디코더</td>
+          <td>JWT</td>
+          <td>
+            디코더에 넣을 JWT입니다. 모든 공백과 줄바꿈, 그리고 앞부분의
+            <code>Bearer </code>(대소문자 구분 없음)는 무시됩니다.
+          </td>
+        </tr>
+        <tr>
+          <td><code>header</code></td>
+          <td>인코더</td>
+          <td>JSON 또는 base64url</td>
+          <td>
+            헤더 JSON입니다. 생략하면 <code>{"alg":"HS256","typ":"JWT"}</code>가 기본값입니다.
+          </td>
+        </tr>
+        <tr>
+          <td><code>payload</code></td>
+          <td>인코더</td>
+          <td>JSON 또는 base64url</td>
+          <td>페이로드 JSON입니다. 생략하면 샘플 페이로드가 기본값입니다.</td>
+        </tr>
+        <tr>
+          <td><code>alg</code></td>
+          <td>인코더</td>
+          <td>알고리즘 이름</td>
+          <td>
+            헤더의 <code>alg</code>를 이 값으로 덮어씁니다(<code>header</code>와 함께 지정해도 이
+            값이 우선합니다). 헤더가 올바른 JSON 객체가 아니면 무시됩니다.
+          </td>
+        </tr>
+        <tr>
+          <td><code>tab</code></td>
+          <td>공통</td>
+          <td><code>decoder</code> 또는 <code>encoder</code></td>
+          <td>
+            열 화면입니다. 다른 매개변수로 결정되는 화면보다 우선합니다. 그 밖의 값은 무시됩니다.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    <code>alg</code>에 허용되는 값: <code>HS256</code> <code>HS384</code> <code>HS512</code>
+    <code>RS256</code> <code>RS384</code> <code>RS512</code> <code>PS256</code> <code>PS384</code>
+    <code>PS512</code> <code>ES256</code> <code>ES384</code> <code>ES512</code> <code>EdDSA</code>
+    <code>Ed25519</code> <code>ML-DSA-44</code> <code>ML-DSA-65</code> <code>ML-DSA-87</code>
+    <code>none</code>(대소문자 구분). 그 밖의 값도 헤더에는 기록되지만 토큰은 생성되지 않으며
+    지원되지 않는 알고리즘이라는 오류가 표시됩니다. 비대칭 알고리즘(RS / PS / ES / EdDSA / Ed25519 /
+    ML-DSA)의 경우 샘플 키 쌍이 자동으로 생성되어 서명에 사용됩니다. <code>Ed25519</code> /
+    <code>EdDSA</code> / <code>ML-DSA-*</code>는 일부 브라우저에서 지원되지 않을 수 있으며, 이 경우
+    화면에 메시지가 표시됩니다.
+  </p>
+  <p>
+    그 밖의 매개변수는 무시됩니다(<code>utm_source</code> 등을 추가해도 아무런 영향이 없습니다).
+  </p>
+</section>
+
+<section id="values">
+  <h2>3. 값 형식(<code>header</code> / <code>payload</code>)</h2>
+  <p>다음 중 어느 형식이든 사용할 수 있습니다.</p>
+  <ul>
+    <li>
+      <strong>일반 JSON</strong>(URL 인코딩):
+      <code>payload=%7B%22sub%22%3A%22user1%22%7D</code>
+    </li>
+    <li>
+      <strong>base64url로 인코딩한 JSON</strong>(JWT의 각 부분과 같은 형식):
+      <code>payload=eyJzdWIiOiJ1c2VyMSJ9</code>
+    </li>
+  </ul>
+  <p>판별 규칙:</p>
+  <ol>
+    <li>
+      값이 base64url 문자(<code>A–Z a–z 0–9 - _</code>)로만 구성되어 있고 디코딩 결과가 올바른 UTF-8
+      문자열이면 base64url로 처리합니다.
+    </li>
+    <li>그렇지 않으면 값을 그대로 JSON 텍스트로 사용합니다.</li>
+  </ol>
+  <p class="doc__note">
+    쿼리와 프래그먼트 모두에서 <code>+</code>는 공백으로 해석됩니다
+    (<code>application/x-www-form-urlencoded</code>). JSON에 <code>+</code>를 포함하려면
+    <code>%2B</code>로 작성하거나 base64url을 사용하세요.
+  </p>
+</section>
+
+<section id="rules">
+  <h2>4. 처리 규칙</h2>
+  <ul>
+    <li>
+      <strong>열리는 화면</strong>: <code>token</code>이 있으면 디코더가 열리고,
+      <code>header</code> / <code>payload</code> / <code>alg</code> 중 하나라도 있으면 인코더가
+      열립니다. 둘 다 있으면 양쪽 모두 값이 채워지고 디코더가 표시됩니다. <code>tab</code>이
+      지정되어 있으면 해당 화면이 열립니다.
+    </li>
+    <li>
+      <strong>매개변수가 없는 경우</strong>: 디코더에 인코더의 기본값으로 만든 샘플 토큰이
+      표시됩니다.
+    </li>
+    <li>
+      <strong>잘못된 값</strong>: 올바른 JSON이 아닌 값도 그대로 입력 필드에 들어가며, 화면에 오류가
+      표시됩니다. 사양상의 문제(예: <code>alg</code> 누락)는 경고로 표시되며 처리는 계속 진행됩니다.
+    </li>
+    <li>
+      <strong>페이지가 열려 있는 동안의 변경</strong>: 페이지가 로드된 후 프래그먼트만 변경되면
+      프래그먼트의 매개변수만 다시 읽습니다(쿼리는 다시 읽지 않습니다).
+    </li>
+    <li>
+      <strong>URL은 다시 작성되지 않습니다</strong>: 화면에서 입력을 편집해도 주소 표시줄의 URL은
+      바뀌지 않습니다. 현재 내용의 URL을 얻으려면 "공유 링크 복사"를 사용하세요.
+    </li>
+  </ul>
+</section>
+
+<section id="not-supported">
+  <h2>5. 지정할 수 없는 항목</h2>
+  <p>
+    <strong>키와 시크릿은 URL로 지정할 수 없습니다.</strong>
+    URL은 브라우저 기록, 북마크, 채팅의 링크 미리보기, 서버 액세스 로그 등에 남게 됩니다. 키는
+    화면에서 직접 입력하세요.
+  </p>
+</section>
+
+<section id="privacy">
+  <h2>6. 보안 및 개인 정보</h2>
+  <div class="doc__table-wrap">
+    <table class="doc__table">
+      <thead>
+        <tr>
+          <th scope="col"></th>
+          <th scope="col">쿼리 <code>?</code></th>
+          <th scope="col">프래그먼트 <code>#</code></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">서버(GitHub Pages)로 전송</th>
+          <td>예(액세스 로그에 기록될 수 있음)</td>
+          <td>아니요</td>
+        </tr>
+        <tr>
+          <th scope="row">브라우저 기록</th>
+          <td>기록됨</td>
+          <td>기록됨</td>
+        </tr>
+        <tr>
+          <th scope="row">페이지 내 처리</th>
+          <td colspan="2">둘 다 브라우저 안에서만 처리되며 어디에도 전송되지 않습니다</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    운영 환경의 토큰이나 개인 정보가 포함된 페이로드를 URL에 넣을 때는
+    <strong>프래그먼트 형식</strong>을 사용하세요.
+  </p>
+</section>
+
+<section id="share">
+  <h2>7. 공유 링크 형식</h2>
+  <p>화면의 "공유 링크 복사"는 다음 형식으로 링크를 만듭니다.</p>
+  <ul>
+    <li>항상 <strong>프래그먼트 형식</strong>입니다(원래 URL의 쿼리와 프래그먼트는 제거됩니다)</li>
+    <li>디코더: <code>#token=&lt;JWT&gt;</code></li>
+    <li>
+      인코더: <code>#header=&lt;base64url&gt;&amp;payload=&lt;base64url&gt;</code>(JSON은 base64url
+      인코딩 전에 축소(minify)됩니다. <code>alg</code>는 이미 헤더에 포함되어 있으므로 생략됩니다)
+    </li>
+    <li>키와 시크릿은 절대 포함되지 않습니다</li>
+  </ul>
+</section>
+
+<section id="examples">
+  <h2>8. 예시</h2>
+  <p>링크를 클릭하면 해당 내용으로 도구가 열립니다.</p>
+  <dl class="doc__examples">
+    <dt>페이로드를 JSON으로 지정</dt>
+    <dd>
+      <a href="./?payload=%7B%22sub%22%3A%22user1%22%2C%22role%22%3A%22admin%22%7D"
+        ><code>?payload=%7B%22sub%22%3A%22user1%22%2C%22role%22%3A%22admin%22%7D</code></a
+      >
+    </dd>
+
+    <dt>알고리즘을 RS256으로 지정(키 자동 생성)</dt>
+    <dd>
+      <a href="./?alg=RS256&amp;payload=%7B%22sub%22%3A%22user1%22%7D"
+        ><code>?alg=RS256&amp;payload=%7B%22sub%22%3A%22user1%22%7D</code></a
+      >
+    </dd>
+
+    <dt>헤더와 페이로드를 base64url로 지정</dt>
+    <dd>
+      <a
+        href="./?header=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&amp;payload=eyJzdWIiOiIxMjMiLCJuYW1lIjoi5bGx55SwIn0"
+        ><code
+          >?header=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&amp;payload=eyJzdWIiOiIxMjMiLCJuYW1lIjoi5bGx55SwIn0</code
+        ></a
+      >
+    </dd>
+
+    <dt>프래그먼트 사용(서버로 전송되지 않음)</dt>
+    <dd>
+      <a href="./#payload=%7B%22sub%22%3A%22user1%22%2C%22exp%22%3A1893456000%7D"
+        ><code>#payload=%7B%22sub%22%3A%22user1%22%2C%22exp%22%3A1893456000%7D</code></a
+      >
+    </dd>
+
+    <dt>인코더 화면 열기(값은 변경하지 않음)</dt>
+    <dd>
+      <a href="./#tab=encoder"><code>#tab=encoder</code></a>
+    </dd>
+
+    <dt>디코더에 JWT 넣기</dt>
+    <dd>
+      <a
+        href="./#token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30"
+        ><code
+          >#token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30</code
+        ></a
+      >
+    </dd>
+  </dl>
+  <p>JavaScript로 URL 만들기:</p>
+  <pre class="doc__code">
+const url = new URL('https://k7a-tomohiro.github.io/jwt/');
+url.hash = new URLSearchParams({
+  alg: 'ES256',
+  payload: JSON.stringify({ sub: 'user1', exp: 1893456000 }),
+}).toString();</pre>
+</section>
+
+<section id="compat">
+  <h2>9. 호환성</h2>
+  <p>
+    기존 매개변수 이름과 값 형식은 변경되거나 제거되지 않습니다. 새로운 기능은 새 매개변수로
+    추가됩니다. 따라서 한 번 만든 링크는 앞으로도 같은 내용으로 열립니다.
+  </p>
+</section>
